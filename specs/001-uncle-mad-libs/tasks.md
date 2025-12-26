@@ -353,53 +353,53 @@
 
 ### Backend Models & Database
 
-- [ ] T170 Create FeedbackMessage model in backend/src/models/feedback_message.py
-- [ ] T171 Create database migration for FeedbackMessage table in backend/alembic/versions/006_feedback.py
-- [ ] T172 Define EncouragementType enum in backend/src/models/enums.py
+- [x] T170 Create FeedbackMessage model in backend/src/models/feedback_message.py
+- [x] T171 Create database migration for FeedbackMessage table in backend/alembic/versions/006_feedback.py
+- [x] T172 Define EncouragementType enum in backend/src/models/enums.py
 
 ### Backend Services
 
-- [ ] T173 Create submission review service in backend/src/services/review_service.py
-- [ ] T174 Implement final word selection service in backend/src/services/selection_service.py
-- [ ] T175 Create submission combination service in backend/src/services/combination_service.py
-- [ ] T176 Implement feedback message service in backend/src/services/feedback_service.py
+- [x] T173 Create submission review service in backend/src/services/review_service.py
+- [x] T174 Implement final word selection service in backend/src/services/selection_service.py
+- [x] T175 Create submission combination service in backend/src/services/combination_service.py
+- [x] T176 Implement feedback message service in backend/src/services/feedback_service.py
 
 ### Backend API Endpoints
 
-- [ ] T177 Create feedback schemas in backend/src/schemas/feedback.py
-- [ ] T178 Implement GET /api/v1/madlibs/{id}/submissions (get all submissions) in backend/src/api/v1/submissions.py
-- [ ] T179 Implement GET /api/v1/blanks/{id}/submissions (get submissions for blank) in backend/src/api/v1/submissions.py
-- [ ] T180 Implement POST /api/v1/blanks/{id}/select (select final word) in backend/src/api/v1/submissions.py
-- [ ] T181 Implement POST /api/v1/blanks/{id}/combine (combine submissions) in backend/src/api/v1/submissions.py
-- [ ] T182 Implement POST /api/v1/submissions/{id}/feedback (send feedback) in backend/src/api/v1/feedback.py
-- [ ] T183 Implement GET /api/v1/libbers/feedback (get Libber's feedback) in backend/src/api/v1/feedback.py
+- [x] T177 Create feedback schemas in backend/src/schemas/feedback.py
+- [x] T178 Implement GET /api/v1/madlibs/{id}/submissions (get all submissions) in backend/src/api/v1/submissions.py
+- [x] T179 Implement GET /api/v1/blanks/{id}/submissions (get submissions for blank) in backend/src/api/v1/submissions.py
+- [x] T180 Implement POST /api/v1/blanks/{id}/select (select final word) in backend/src/api/v1/submissions.py
+- [x] T181 Implement POST /api/v1/blanks/{id}/combine (combine submissions) in backend/src/api/v1/submissions.py
+- [x] T182 Implement POST /api/v1/submissions/{id}/feedback (send feedback) in backend/src/api/v1/feedback.py
+- [x] T183 Implement GET /api/v1/libbers/feedback (get Libber's feedback) in backend/src/api/v1/feedback.py
 
 ### Frontend Services & State
 
-- [ ] T184 Create feedback types in shared/types/feedback.ts
-- [ ] T185 Create review store in frontend/src/store/reviewStore.ts
-- [ ] T186 Create submission API service in frontend/src/services/submissionService.ts
-- [ ] T187 Create feedback API service in frontend/src/services/feedbackService.ts
+- [x] T184 Create feedback types in shared/types/feedback.ts
+- [x] T185 Create review store in frontend/src/store/reviewStore.ts
+- [x] T186 Create submission API service in frontend/src/services/submissionService.ts
+- [x] T187 Create feedback API service in frontend/src/services/feedbackService.ts
 
 ### Frontend Components
 
-- [ ] T188 [P] Create SubmissionReview component in frontend/src/components/story/SubmissionReview.tsx
-- [ ] T189 [P] Create SubmissionComparison component in frontend/src/components/story/SubmissionComparison.tsx
-- [ ] T190 [P] Create FeedbackForm component in frontend/src/components/story/FeedbackForm.tsx
-- [ ] T191 [P] Create FeedbackMessage component in frontend/src/components/story/FeedbackMessage.tsx
-- [ ] T192 Create review submissions page in frontend/src/pages/uncle-mat/ReviewSubmissions.tsx
-- [ ] T193 Create Libber feedback inbox page in frontend/src/pages/libber/Feedback.tsx
+- [x] T188 [P] Create SubmissionReview component in frontend/src/components/story/SubmissionReview.tsx
+- [x] T189 [P] Create SubmissionComparison component in frontend/src/components/story/SubmissionComparison.tsx
+- [x] T190 [P] Create FeedbackForm component in frontend/src/components/story/FeedbackForm.tsx
+- [x] T191 [P] Create FeedbackMessage component in frontend/src/components/story/FeedbackMessage.tsx
+- [x] T192 Create review submissions page in frontend/src/pages/uncle-mat/ReviewSubmissions.tsx
+- [x] T193 Create Libber feedback inbox page in frontend/src/pages/libber/Feedback.tsx
 
 ### Integration
 
-- [ ] T194 [US5] Implement submission review workflow with video playback
-- [ ] T195 [US5] Add final word selection and blank finalization
-- [ ] T196 [US5] Implement custom word input for Uncle Mat to create combined/edited submissions
-- [ ] T196a [US5] Extend video prompt service to handle Uncle Mat custom words in backend/src/services/video_prompt_service.py
-- [ ] T196b [US5] Implement custom word video generation in Celery task in backend/src/workers/video_tasks.py
-- [ ] T196c [US5] Create CustomWordInput component with preview in frontend/src/components/story/CustomWordInput.tsx
-- [ ] T196d [US5] Add POST /api/v1/blanks/{id}/custom endpoint for Uncle Mat custom words in backend/src/api/v1/submissions.py
-- [ ] T197 [US5] Enable feedback messaging to Libbers
+- [x] T194 [US5] Implement submission review workflow with video playback
+- [x] T195 [US5] Add final word selection and blank finalization
+- [x] T196 [US5] Implement custom word input for Uncle Mat to create combined/edited submissions
+- [x] T196a [US5] Extend video prompt service to handle Uncle Mat custom words in backend/src/services/video_prompt_service.py
+- [x] T196b [US5] Implement custom word video generation in Celery task in backend/src/workers/video_tasks.py
+- [x] T196c [US5] Create CustomWordInput component with preview in frontend/src/components/story/CustomWordInput.tsx
+- [x] T196d [US5] Add POST /api/v1/blanks/{id}/custom endpoint for Uncle Mat custom words in backend/src/api/v1/submissions.py
+- [x] T197 [US5] Enable feedback messaging to Libbers
 
 **Checkpoint**: Uncle Mats can curate final story, create custom words, and provide personalized feedback to Libbers
 

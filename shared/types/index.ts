@@ -33,5 +33,8 @@ export * from './submission';
 // Video types
 export * from './video';
 
+// Feedback types
+export * from './feedback';
+
 // API types
 export * from './api';

@@ -151,7 +151,7 @@ class WordSubmission(Base, TimestampMixin):
 
     feedback_messages: Mapped[List["FeedbackMessage"]] = relationship(
         "FeedbackMessage",
-        back_populates="word_submission",
+        back_populates="submission",
         cascade="all, delete-orphan",
     )
 

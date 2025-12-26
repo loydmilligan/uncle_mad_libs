@@ -73,7 +73,7 @@ if ! check_command docker; then
     print_warning "Docker is recommended for database setup. Install from: https://docker.com/"
     print_warning "You can also install PostgreSQL and Redis manually."
 else
-    if ! check_command docker-compose && ! docker compose version &> /dev/null; then
+    if ! check_command docker compose && ! docker compose version &> /dev/null; then
         print_warning "Docker Compose is recommended. Install from: https://docs.docker.com/compose/install/"
     fi
 fi

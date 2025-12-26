@@ -52,12 +52,12 @@ class User(Base, UUIDMixin, TimestampMixin):
     videos: Mapped[list["Video"]] = relationship(
         "Video", back_populates="libber"
     )
-    sent_feedback: Mapped[list["FeedbackMessage"]] = relationship(
+    feedback_sent: Mapped[list["FeedbackMessage"]] = relationship(
         "FeedbackMessage",
         back_populates="uncle_mat",
         foreign_keys="FeedbackMessage.uncle_mat_id",
     )
-    received_feedback: Mapped[list["FeedbackMessage"]] = relationship(
+    feedback_received: Mapped[list["FeedbackMessage"]] = relationship(
         "FeedbackMessage",
         back_populates="libber",
         foreign_keys="FeedbackMessage.libber_id",

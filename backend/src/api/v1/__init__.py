@@ -9,6 +9,8 @@ from .sessions import router as sessions_router
 from .transcribe import router as transcribe_router
 from .videos import router as videos_router
 from .webhooks import router as webhooks_router
+from .submissions import router as submissions_router
+from .feedback import router as feedback_router
 
 api_router = APIRouter()
 
@@ -21,3 +23,5 @@ api_router.include_router(sessions_router)
 api_router.include_router(transcribe_router)
 api_router.include_router(videos_router)
 api_router.include_router(webhooks_router)
+api_router.include_router(submissions_router)
+api_router.include_router(feedback_router)

@@ -12,8 +12,8 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = '003_madlibs_blanks'
-down_revision: Union[str, None] = '002_stories'
+revision: str = '20251223_003'
+down_revision: Union[str, None] = '20251223_002'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -54,7 +54,7 @@ def upgrade() -> None:
         sa.Column('submitted_by', postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column('total_blanks', sa.Integer(), nullable=False, server_default='0'),
         sa.Column('blanks_completed', sa.Integer(), nullable=False, server_default='0'),
-        sa.Column('status', sa.Enum('draft', 'submitted', 'in_progress', 'completed', name='madlib_status'), nullable=False, server_default='draft'),
+        sa.Column('status', madlib_status, nullable=False, server_default='draft'),
         sa.Column('submitted_at', sa.DateTime(timezone=True), nullable=True),
         sa.Column('completed_at', sa.DateTime(timezone=True), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
@@ -78,19 +78,14 @@ def upgrade() -> None:
         sa.Column('position_in_story', sa.Integer(), nullable=False),
         sa.Column('context_before', sa.String(50), nullable=False, server_default=''),
         sa.Column('context_after', sa.String(50), nullable=False, server_default=''),
-        sa.Column('blank_type', sa.Enum(
-            'noun', 'proper_noun', 'verb', 'adjective', 'adverb',
-            'interjection', 'interrogative',
-            'homophone', 'synonym', 'antonym', 'rhyme',
-            name='blank_type'
-        ), nullable=False),
+        sa.Column('blank_type', blank_type, nullable=False),
         sa.Column('original_word', sa.String(100), nullable=False),
         sa.Column('hint', sa.Text(), nullable=True),
         sa.Column('reference_word', sa.String(100), nullable=True),
         sa.Column('reference_position', sa.Integer(), nullable=True),
         sa.Column('educational_content', postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default='{}'),
         sa.Column('final_word_submission_id', postgresql.UUID(as_uuid=True), nullable=True),
-        sa.Column('status', sa.Enum('pending', 'in_session', 'submitted', 'finalized', name='blank_status'), nullable=False, server_default='pending'),
+        sa.Column('status', blank_status, nullable=False, server_default='pending'),
         sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
         sa.ForeignKeyConstraint(['mad_lib_id'], ['madlibs.id'], name='fk_blanks_mad_lib_id', ondelete='CASCADE'),

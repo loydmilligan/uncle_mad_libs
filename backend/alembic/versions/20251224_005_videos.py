@@ -14,14 +14,21 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = '005_videos'
-down_revision: Union[str, None] = '004_learning_sessions'
+revision: str = '20251224_005'
+down_revision: Union[str, None] = '20251223_004'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
     """Create videos table."""
+
+    video_status_enum = postgresql.ENUM(
+        'pending', 'processing', 'completed', 'failed',
+        name='video_generation_status',
+        create_type=False,
+    )
+    video_status_enum.create(op.get_bind(), checkfirst=True)
 
     # Create videos table
     op.create_table(
@@ -33,7 +40,7 @@ def upgrade() -> None:
         sa.Column('prompt_text', sa.Text(), nullable=False),
         sa.Column('generation_metadata', postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column('runway_task_id', sa.String(length=200), nullable=True),
-        sa.Column('status', sa.String(length=20), nullable=False),
+        sa.Column('status', video_status_enum, nullable=False, server_default='pending'),
         sa.Column('processing_started_at', sa.DateTime(timezone=True), nullable=True),
         sa.Column('completed_at', sa.DateTime(timezone=True), nullable=True),
         sa.Column('failed_at', sa.DateTime(timezone=True), nullable=True),
@@ -70,9 +77,20 @@ def upgrade() -> None:
         ['session_id', 'status']
     )
 
+    op.create_foreign_key(
+        'fk_word_submissions_video_id',
+        'word_submissions',
+        'videos',
+        ['video_id'],
+        ['id'],
+        ondelete='SET NULL',
+    )
+
 
 def downgrade() -> None:
     """Drop videos table."""
+
+    op.drop_constraint('fk_word_submissions_video_id', 'word_submissions', type_='foreignkey')
 
     # Drop indexes
     op.drop_index('ix_videos_session_status', table_name='videos')
@@ -85,3 +103,6 @@ def downgrade() -> None:
 
     # Drop table
     op.drop_table('videos')
+
+    video_status_enum = postgresql.ENUM(name='video_generation_status')
+    video_status_enum.drop(op.get_bind(), checkfirst=True)

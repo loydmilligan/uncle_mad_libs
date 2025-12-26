@@ -25,6 +25,14 @@ from src.models.base import Base  # noqa
 from src.models.user import User  # noqa
 from src.models.group import Group  # noqa
 from src.models.group_member import GroupMember  # noqa
+from src.models.story import Story  # noqa
+from src.models.madlib import MadLib  # noqa
+from src.models.blank import Blank  # noqa
+from src.models.learning_session import LearningSession  # noqa
+from src.models.learning_activity import LearningActivity  # noqa
+from src.models.word_submission import WordSubmission  # noqa
+from src.models.video import Video  # noqa
+from src.models.feedback_message import FeedbackMessage  # noqa
 
 # add your model's MetaData object here
 # for 'autogenerate' support

@@ -12,8 +12,8 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = '006_feedback'
-down_revision: Union[str, None] = '005_videos'
+revision: str = '20251225_006'
+down_revision: Union[str, None] = '20251224_005'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

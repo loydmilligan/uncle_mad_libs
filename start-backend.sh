@@ -5,10 +5,10 @@ PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
 pushd "$PROJECT_ROOT" >/dev/null
 
 # Ensure Docker services are up if docker compose is available
-if command -v docker-compose &> /dev/null; then
-    docker-compose up -d
-elif docker compose version &> /dev/null; then
+if docker compose version &> /dev/null; then
     docker compose up -d
+elif command -v docker-compose &> /dev/null; then
+    docker-compose up -d
 fi
 
 popd >/dev/null

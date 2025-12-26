@@ -4,12 +4,15 @@ echo "Stopping Uncle Mad Libs services..."
 # Stop Docker services
 if command -v docker &> /dev/null; then
     if [ -f "$(dirname "$0")/docker-compose.yml" ]; then
-        cd "$(dirname "$0")"
-        if command -v docker-compose &> /dev/null; then
+        pushd "$(dirname "$0")" >/dev/null
+        if docker compose version &> /dev/null; then
+            docker compose down
+        elif command -v docker-compose &> /dev/null; then
             docker-compose down
         else
-            docker compose down
+            echo "Docker is available but docker compose plugin is missing." >&2
         fi
+        popd >/dev/null
     fi
 fi
 

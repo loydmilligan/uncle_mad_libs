@@ -5,19 +5,27 @@ echo "Starting Uncle Mad Libs Development Environment..."
 echo ""
 
 # Start Docker services if available
+run_compose_cmd() {
+    if docker compose version &> /dev/null; then
+        docker compose "$@"
+    elif command -v docker-compose &> /dev/null; then
+        docker-compose "$@"
+    else
+        echo "Docker is available but docker compose plugin is missing." >&2
+        echo "Please install docker-compose or enable the Docker Compose plugin." >&2
+        return 1
+    fi
+}
+
 if command -v docker &> /dev/null; then
     if [ -f "$PROJECT_ROOT/docker-compose.yml" ]; then
         echo "Starting Docker services..."
-        cd "$PROJECT_ROOT"
-        if command -v docker-compose &> /dev/null; then
-            docker-compose up -d
-        elif docker compose version &> /dev/null; then
-            docker compose up -d
-        else
-            echo "Docker is available but docker compose plugin is missing." >&2
-            echo "Please install docker-compose or enable the Docker Compose plugin." >&2
+        pushd "$PROJECT_ROOT" >/dev/null
+        if ! run_compose_cmd up -d; then
+            popd >/dev/null
+            exit 1
         fi
-        cd - >/dev/null
+        popd >/dev/null
         sleep 3
     fi
 fi

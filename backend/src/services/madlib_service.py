@@ -1,0 +1,307 @@
+"""
+MadLib Service for creating and managing mad libs.
+
+Handles CRUD operations, story analysis, and blank management.
+"""
+import logging
+from datetime import datetime
+from typing import Optional
+from uuid import UUID
+
+from sqlalchemy import desc, func
+from sqlalchemy.orm import Session
+
+from ..integrations.claude_client import ClaudeClient
+from ..models import MadLib, Blank, Story
+from ..models.enums import MadLibStatus, BlankType, StoryStatus
+from .notification_stub import NotificationStub
+
+logger = logging.getLogger(__name__)
+
+
+class MadLibService:
+    """Service for managing mad libs."""
+
+    @staticmethod
+    def create_madlib(
+        db: Session,
+        story_id: UUID,
+        group_id: UUID,
+        submitted_by: UUID,
+    ) -> MadLib:
+        """
+        Create a new mad lib from a finalized story.
+
+        Args:
+            db: Database session
+            story_id: ID of the finalized story
+            group_id: ID of the group
+            submitted_by: ID of the Uncle Mat creating the mad lib
+
+        Returns:
+            Created MadLib
+
+        Raises:
+            ValueError: If story is not finalized or mad lib already exists
+        """
+        # Check story exists and is finalized
+        story = db.query(Story).filter(Story.id == story_id).first()
+        if not story:
+            raise ValueError(f"Story {story_id} not found")
+
+        if not story.is_finalized():
+            raise ValueError("Can only create mad lib from finalized story")
+
+        # Check if mad lib already exists for this story
+        existing = db.query(MadLib).filter(MadLib.story_id == story_id).first()
+        if existing:
+            raise ValueError("Mad lib already exists for this story")
+
+        # Create mad lib
+        madlib = MadLib(
+            story_id=story_id,
+            group_id=group_id,
+            submitted_by=submitted_by,
+            status=MadLibStatus.DRAFT,
+        )
+
+        db.add(madlib)
+        db.commit()
+        db.refresh(madlib)
+
+        logger.info(f"Created mad lib {madlib.id} from story {story_id}")
+        return madlib
+
+    @staticmethod
+    def get_madlib(db: Session, madlib_id: UUID) -> Optional[MadLib]:
+        """
+        Get a mad lib by ID.
+
+        Args:
+            db: Database session
+            madlib_id: Mad lib ID
+
+        Returns:
+            MadLib or None if not found
+        """
+        return db.query(MadLib).filter(MadLib.id == madlib_id).first()
+
+    @staticmethod
+    def get_madlib_by_story(db: Session, story_id: UUID) -> Optional[MadLib]:
+        """
+        Get mad lib for a specific story.
+
+        Args:
+            db: Database session
+            story_id: Story ID
+
+        Returns:
+            MadLib or None if not found
+        """
+        return db.query(MadLib).filter(MadLib.story_id == story_id).first()
+
+    @staticmethod
+    async def submit_madlib(db: Session, madlib_id: UUID) -> MadLib:
+        """
+        Submit mad lib to make it available to Libbers.
+
+        Triggers notification to all Libbers in the group that new blanks
+        are available for them to fill.
+
+        Args:
+            db: Database session
+            madlib_id: Mad lib ID
+
+        Returns:
+            Updated MadLib
+
+        Raises:
+            ValueError: If mad lib not found or validation fails
+        """
+        madlib = MadLibService.get_madlib(db, madlib_id)
+        if not madlib:
+            raise ValueError(f"Mad lib {madlib_id} not found")
+
+        # Validate and submit
+        madlib.submit()  # This validates minimum 3 blanks
+
+        # Update story status
+        story = madlib.story
+        if story.status == StoryStatus.FINALIZED:
+            story.status = StoryStatus.MADLIBIZED
+
+        db.commit()
+        db.refresh(madlib)
+
+        # Trigger notification to Libbers (Phase 10 - stub for now)
+        await NotificationStub.notify_libbers_new_blanks(
+            group_id=madlib.group_id,
+            madlib_id=madlib.id,
+            story_title=story.title,
+            blank_count=madlib.total_blanks,
+        )
+
+        logger.info(
+            f"Submitted mad lib {madlib_id} with {madlib.total_blanks} blanks. "
+            f"Notification triggered for group {madlib.group_id}."
+        )
+        return madlib
+
+    @staticmethod
+    def list_madlibs(
+        db: Session,
+        group_id: Optional[UUID] = None,
+        status: Optional[MadLibStatus] = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[MadLib], int]:
+        """
+        List mad libs with optional filters.
+
+        Args:
+            db: Database session
+            group_id: Filter by group
+            status: Filter by status
+            limit: Maximum results
+            offset: Pagination offset
+
+        Returns:
+            Tuple of (mad libs list, total count)
+        """
+        query = db.query(MadLib)
+
+        if group_id:
+            query = query.filter(MadLib.group_id == group_id)
+
+        if status:
+            query = query.filter(MadLib.status == status)
+
+        total = query.count()
+
+        madlibs = (
+            query.order_by(desc(MadLib.created_at))
+            .limit(limit)
+            .offset(offset)
+            .all()
+        )
+
+        return (madlibs, total)
+
+    @staticmethod
+    async def analyze_story_for_blanks(
+        story: Story,
+        claude_client: Optional[ClaudeClient] = None,
+    ) -> list[dict]:
+        """
+        Analyze a story to identify potential blank positions using Claude AI.
+
+        Args:
+            story: The story to analyze
+            claude_client: Claude API client (creates new one if not provided)
+
+        Returns:
+            List of blank suggestions with metadata
+
+        Example return:
+            [
+                {
+                    "position": 15,
+                    "original_word": "brave",
+                    "blank_type": "adjective",
+                    "context_before": "The ",
+                    "context_after": " knight rode",
+                    "hint": "a word describing courage",
+                    "reference_word": None,
+                    "reference_position": None
+                },
+                {
+                    "position": 42,
+                    "original_word": "cat",
+                    "blank_type": "rhyme",
+                    "context_before": "found a fluffy ",
+                    "context_after": " in the garden",
+                    "hint": "a word that rhymes with 'mat'",
+                    "reference_word": "mat",
+                    "reference_position": 8
+                }
+            ]
+        """
+        client = claude_client or ClaudeClient()
+
+        system_prompt = """You are an educational content expert helping create interactive mad libs for children aged 5-10.
+
+Your task is to analyze a story and identify 10-20 words that would make good educational blanks.
+
+You MUST suggest blanks of these types:
+1. Traditional parts of speech: noun, proper_noun, verb, adjective, adverb, interjection, interrogative
+2. Relational blanks (reference other words in the story):
+   - rhyme: word that rhymes with another word in the story
+   - homophone: word that sounds like another word in the story
+   - synonym: word that means the same as another word in the story
+   - antonym: word that is opposite of another word in the story
+
+For relational blanks, you MUST identify the reference word and its position.
+
+Respond ONLY with a JSON array in this exact format:
+[
+    {
+        "position": 15,
+        "original_word": "brave",
+        "blank_type": "adjective",
+        "context_before": "The ",
+        "context_after": " knight rode",
+        "hint": "a word describing courage",
+        "reference_word": null,
+        "reference_position": null
+    },
+    {
+        "position": 42,
+        "original_word": "cat",
+        "blank_type": "rhyme",
+        "context_before": "found a fluffy ",
+        "context_after": " in the garden",
+        "hint": "a word that rhymes with 'mat'",
+        "reference_word": "mat",
+        "reference_position": 8
+    }
+]
+
+Position is the word index (0-based) in the story text."""
+
+        user_prompt = f"""Story Title: {story.title}
+
+Story Text:
+{story.story_text}
+
+Analyze this story and suggest 10-20 blanks. Include a mix of traditional parts of speech AND relational blanks (rhyme, homophone, synonym, antonym).
+
+Remember: For relational blanks, the reference_word MUST be a word that appears in the story, and reference_position MUST be its word index."""
+
+        try:
+            response = await client.create_message_async(
+                messages=[{"role": "user", "content": user_prompt}],
+                system=system_prompt,
+                temperature=0.7,
+                max_tokens=2000,
+            )
+
+            content = response.content[0].text.strip()
+
+            # Parse JSON response
+            import json
+
+            # Extract JSON from markdown code blocks if present
+            if content.startswith("```"):
+                content = content.split("```")[1]
+                if content.startswith("json"):
+                    content = content[4:]
+                content = content.strip()
+
+            suggestions = json.loads(content)
+
+            logger.info(f"Analyzed story {story.id}, found {len(suggestions)} blank suggestions")
+            return suggestions
+
+        except Exception as e:
+            logger.error(f"Error analyzing story for blanks: {e}")
+            raise ValueError(f"Failed to analyze story: {str(e)}")

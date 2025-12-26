@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+.next/
+out/
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Cache
+.cache/
+.parcel-cache/
+.eslintcache
+
+# Environment files
+.env*
+!.env.example
+
+# Generated files
+*.min.js
+*.bundle.js
+
+# Config files (already linted)
+vite.config.ts
+vitest.config.ts

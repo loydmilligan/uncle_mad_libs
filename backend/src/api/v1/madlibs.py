@@ -11,7 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from ...database import get_db
-from ...dependencies import get_current_active_user, require_uncle_mat
+from ...middleware.auth import get_current_active_user
+from ...middleware.rbac import require_uncle_mat
 from ...models import User, Story, MadLib
 from ...models.enums import MadLibStatus, StoryStatus, BlankType
 from ...schemas.madlib import (

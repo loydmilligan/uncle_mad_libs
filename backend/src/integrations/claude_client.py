@@ -1,13 +1,14 @@
 """Anthropic Claude client for AI story generation."""
 import logging
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from anthropic import Anthropic, AsyncAnthropic
-from anthropic.types import Message, MessageParam
 
 from ..config import settings
 
 logger = logging.getLogger(__name__)
+
+MessageParam = Dict[str, Any]
 
 
 class ClaudeClient:
@@ -32,7 +33,7 @@ class ClaudeClient:
         system: Optional[str] = None,
         temperature: float = 1.0,
         max_tokens: Optional[int] = None,
-    ) -> Message:
+    ) -> Any:
         """
         Create a message using Claude (synchronous).
 
@@ -70,7 +71,7 @@ class ClaudeClient:
         system: Optional[str] = None,
         temperature: float = 1.0,
         max_tokens: Optional[int] = None,
-    ) -> Message:
+    ) -> Any:
         """
         Create a message using Claude (asynchronous).
 

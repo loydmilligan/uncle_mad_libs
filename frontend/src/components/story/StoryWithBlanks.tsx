@@ -43,6 +43,7 @@ export const StoryWithBlanks: React.FC<StoryWithBlanksProps> = ({
 
   // Tokenize story into words
   const words = useMemo(() => {
+    if (!storyText) return [];
     return storyText.split(/(\s+)/);
   }, [storyText]);
 
@@ -138,6 +139,23 @@ export const StoryWithBlanks: React.FC<StoryWithBlanksProps> = ({
       </Tooltip>
     );
   };
+
+  // Show loading state if no story text
+  if (!storyText) {
+    return (
+      <Box
+        p={6}
+        bg={bgColor}
+        borderRadius="lg"
+        border="1px solid"
+        borderColor={borderColor}
+      >
+        <Text color="gray.500" fontStyle="italic">
+          Loading story...
+        </Text>
+      </Box>
+    );
+  }
 
   return (
     <Box

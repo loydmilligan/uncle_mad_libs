@@ -71,7 +71,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             max_requests = 1000
             window_seconds = 3600  # 1 hour
         else:
-            max_requests = 100
+            # Increased limit for development/testing
+            max_requests = 1000  # Was 100
             window_seconds = 3600  # 1 hour
 
         key = f"rate_limit:{client_id}"

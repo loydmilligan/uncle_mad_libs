@@ -49,8 +49,9 @@ export interface GroupMember {
   groupId: string;
   roleInGroup: UserRole;
   status: GroupMemberStatus;
-  joinedAt: string;
-  user?: UserListItem;
+  joinedAt: string;  // Maps to created_at on backend
+  userDisplayName?: string;
+  userAvatarUrl?: string;
 }
 
 /**
@@ -82,13 +83,65 @@ export interface GroupUpdate {
 }
 
 /**
- * Group member invitation
+ * Group member invitation (to invite by email)
  */
-export interface GroupInvitation {
+export interface GroupInvitationByEmail {
   groupId: string;
   email: string;
   role: UserRole;
   message?: string;
+}
+
+/**
+ * Group invitation request (to invite by user ID)
+ */
+export interface GroupInviteRequest {
+  userId: string;
+  roleInGroup?: string;
+  message?: string;
+}
+
+/**
+ * Group invitation response
+ */
+export interface GroupInviteResponse {
+  invitationId: string;
+  groupId: string;
+  invitedUserId: string;
+  message: string;
+}
+
+/**
+ * Group invitation details (from database)
+ */
+export interface GroupInvitation {
+  id: string;
+  groupId: string;
+  groupName: string;
+  invitedById: string;
+  invitedByName: string;
+  invitedUserId: string;
+  roleInGroup: string;
+  message?: string;
+  status: string;
+  createdAt: string;
+  expiresAt?: string;
+}
+
+/**
+ * List of group invitations
+ */
+export interface GroupInvitationListResponse {
+  items: GroupInvitation[];
+  total: number;
+}
+
+/**
+ * Invitation action response
+ */
+export interface InvitationActionResponse {
+  message: string;
+  groupId?: string;
 }
 
 /**
@@ -120,6 +173,16 @@ export interface GroupListItem {
   createdAt: string;
   isPrivate: boolean;
   isMember: boolean;
+}
+
+/**
+ * Paginated list response for groups
+ */
+export interface GroupListResponse {
+  items: Group[];
+  total: number;
+  page: number;
+  perPage: number;
 }
 
 /**

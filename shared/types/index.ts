@@ -36,5 +36,14 @@ export * from './video';
 // Feedback types
 export * from './feedback';
 
+// StoryBook types
+export * from './storybook';
+
+// Asset types
+export * from './asset';
+
+// Notification types
+export * from './notification';
+
 // API types
 export * from './api';

@@ -1,0 +1,40 @@
+{
+  "id": "T02",
+  "title": "Group Creation & Invitation Flow",
+  "phase": "Phase 1 – Auth, Groups, Story Chat",
+  "category": "Groups",
+  "objective": "Verify that an authenticated Uncle Mat can create a group, generate an invite link/token, and a Libber can join via that invitation.",
+  "prerequisites": [
+    "Complete test T01 successfully (have at least one authenticated Uncle Mat).",
+    "Backend & frontend servers running.",
+    "Second browser profile (or MCP Browser tab) with no existing session for Libber signup."
+  ],
+  "automation_hooks": {
+    "backend": "pytest backend/tests/groups/",
+    "frontend": "npm run test -- groups"
+  },
+  "steps": [
+    {
+      "description": "As the Uncle Mat (profile A), navigate to the “Groups” dashboard and click “Create Group”.",
+      "expected": "Modal or page prompts for group name; submission returns 201 and displays the new group in list."
+    },
+    {
+      "description": "Generate an invitation (link or code) for the new group.",
+      "expected": "UI shows shareable token; backend stores pending invitation."
+    },
+    {
+      "description": "In the Libber profile (profile B), register/login selecting LIBBER, then open the invitation link or enter the token.",
+      "expected": "Invitation is accepted, Libber appears in group member list with correct role."
+    },
+    {
+      "description": "Back in profile A, refresh the group page.",
+      "expected": "Member list shows both Uncle Mat and Libber with statuses “active/accepted”."
+    }
+  ],
+  "results": {
+    "status": "pending",
+    "tester": "",
+    "run_at": "",
+    "notes": ""
+  }
+}

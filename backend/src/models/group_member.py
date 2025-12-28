@@ -1,12 +1,11 @@
 """GroupMember model - join table for User-Group many-to-many relationship."""
 from uuid import UUID
 
-from sqlalchemy import Enum, ForeignKey, UniqueConstraint
+from sqlalchemy import String, ForeignKey, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, TimestampMixin, UUIDMixin
-from .enums import GroupMemberStatus, UserRole
 
 
 class GroupMember(Base, UUIDMixin, TimestampMixin):
@@ -24,11 +23,11 @@ class GroupMember(Base, UUIDMixin, TimestampMixin):
     )
 
     # Role in this specific group (may differ from user's default role)
-    role_in_group: Mapped[UserRole] = mapped_column(Enum(UserRole), nullable=False)
+    role_in_group: Mapped[str] = mapped_column(String(20), nullable=False)
 
     # Status
-    status: Mapped[GroupMemberStatus] = mapped_column(
-        Enum(GroupMemberStatus), nullable=False, default=GroupMemberStatus.ACTIVE
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="active"
     )
 
     # Relationships

@@ -47,7 +47,7 @@ async def send_feedback(
         HTTPException: If unauthorized or invalid
     """
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can send feedback",
@@ -106,7 +106,7 @@ async def get_libber_feedback(
         HTTPException: If unauthorized
     """
     # Verify user is Libber
-    if current_user.role != UserRole.LIBBER:
+    if current_user.role != UserRole.LIBBER.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Libbers can view their feedback",
@@ -164,7 +164,7 @@ async def mark_feedback_as_read(
         HTTPException: If unauthorized or not found
     """
     # Verify user is Libber
-    if current_user.role != UserRole.LIBBER:
+    if current_user.role != UserRole.LIBBER.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Libbers can mark feedback as read",
@@ -205,7 +205,7 @@ async def mark_all_feedback_as_read(
         HTTPException: If unauthorized
     """
     # Verify user is Libber
-    if current_user.role != UserRole.LIBBER:
+    if current_user.role != UserRole.LIBBER.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Libbers can mark feedback as read",
@@ -251,12 +251,12 @@ async def get_submission_feedback(
     )
 
     # Filter based on role
-    if current_user.role == UserRole.LIBBER:
+    if current_user.role == UserRole.LIBBER.value:
         # Libbers can only see feedback sent to them
         feedback_list = [
             f for f in feedback_list if f.libber_id == current_user.id
         ]
-    elif current_user.role == UserRole.UNCLE_MAT:
+    elif current_user.role == UserRole.UNCLE_MAT.value:
         # Uncle Mats can see all feedback (to review what they or others sent)
         pass
 
@@ -281,7 +281,7 @@ async def delete_feedback(
         HTTPException: If unauthorized or not found
     """
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can delete feedback",

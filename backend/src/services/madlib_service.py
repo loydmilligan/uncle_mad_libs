@@ -3,6 +3,7 @@ MadLib Service for creating and managing mad libs.
 
 Handles CRUD operations, story analysis, and blank management.
 """
+# Force reload
 import logging
 from datetime import datetime
 from typing import Optional
@@ -12,6 +13,7 @@ from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
 from ..integrations.claude_client import ClaudeClient
+from ..config import settings
 from ..models import MadLib, Blank, Story
 from ..models.enums import MadLibStatus, BlankType, StoryStatus
 from .notification_stub import NotificationStub
@@ -55,7 +57,7 @@ class MadLibService:
         # Check if mad lib already exists for this story
         existing = db.query(MadLib).filter(MadLib.story_id == story_id).first()
         if existing:
-            raise ValueError("Mad lib already exists for this story")
+            raise ValueError(f"Mad lib already exists for this story|{existing.id}")
 
         # Create mad lib
         madlib = MadLib(
@@ -193,7 +195,7 @@ class MadLibService:
         claude_client: Optional[ClaudeClient] = None,
     ) -> list[dict]:
         """
-        Analyze a story to identify potential blank positions using Claude AI.
+        Analyze a story to identify potential blank positions using Claude AI via OpenRouter.
 
         Args:
             story: The story to analyze
@@ -226,7 +228,8 @@ class MadLibService:
                 }
             ]
         """
-        client = claude_client or ClaudeClient()
+        # Use madlib-specific model from settings
+        client = claude_client or ClaudeClient(model=settings.OPENROUTER_MADLIB_MODEL)
 
         system_prompt = """You are an educational content expert helping create interactive mad libs for children aged 5-10.
 
@@ -285,7 +288,13 @@ Remember: For relational blanks, the reference_word MUST be a word that appears 
                 max_tokens=2000,
             )
 
-            content = response.content[0].text.strip()
+            # Extract content from OpenRouter/OpenAI-compatible response
+            # Response format: {"choices": [{"message": {"content": "..."}}]}
+            content = response["choices"][0]["message"]["content"]
+            if not content:
+                raise ValueError("Empty response from AI")
+
+            content = content.strip()
 
             # Parse JSON response
             import json

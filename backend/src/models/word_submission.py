@@ -147,6 +147,7 @@ class WordSubmission(Base, TimestampMixin):
     videos: Mapped[List["Video"]] = relationship(
         "Video",
         back_populates="word_submission",
+        foreign_keys="Video.word_submission_id",
     )
 
     feedback_messages: Mapped[List["FeedbackMessage"]] = relationship(

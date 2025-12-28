@@ -413,56 +413,56 @@
 
 ### Backend Models & Database
 
-- [ ] T198 Create StoryBook model in backend/src/models/storybook.py
-- [ ] T199 Create StoryBookAsset model in backend/src/models/storybook_asset.py
-- [ ] T200 Create database migration for StoryBook tables in backend/alembic/versions/007_storybooks.py
-- [ ] T201 Define AssetType, NarrationType, StoryBookStatus enums in backend/src/models/enums.py
+- [x] T198 Create StoryBook model in backend/src/models/storybook.py
+- [x] T199 Create StoryBookAsset model in backend/src/models/storybook_asset.py
+- [x] T200 Create database migration for StoryBook tables in backend/alembic/versions/007_storybooks.py
+- [x] T201 Define AssetType, NarrationType, StoryBookStatus enums in backend/src/models/enums.py
 
 ### Backend Services & Workers
 
-- [ ] T202 Implement DALL-E image generation client in backend/src/integrations/dalle_client.py
-- [ ] T203 Implement ElevenLabs TTS client in backend/src/integrations/elevenlabs_client.py
-- [ ] T204 Create transition image generator in backend/src/services/image_service.py
-- [ ] T205 Create audio narration service in backend/src/services/narration_service.py
-- [ ] T206 Implement storybook assembly service in backend/src/services/storybook_service.py
-- [ ] T207 Create timeline synchronization service in backend/src/services/timeline_service.py
-- [ ] T208 Implement Celery storybook assembly task in backend/src/workers/storybook_tasks.py
+- [x] T202 Implement DALL-E image generation client in backend/src/integrations/dalle_client.py
+- [x] T203 Implement ElevenLabs TTS client in backend/src/integrations/elevenlabs_client.py
+- [x] T204 Create transition image generator in backend/src/services/image_service.py
+- [x] T205 Create audio narration service in backend/src/services/narration_service.py
+- [x] T206 Implement storybook assembly service in backend/src/services/storybook_service.py
+- [x] T207 Create timeline synchronization service in backend/src/services/timeline_service.py
+- [x] T208 Implement Celery storybook assembly task in backend/src/workers/storybook_tasks.py
 
 ### Backend API Endpoints
 
-- [ ] T209 Create storybook schemas in backend/src/schemas/storybook.py
-- [ ] T210 Create asset schemas in backend/src/schemas/asset.py
-- [ ] T211 Implement POST /api/v1/madlibs/{id}/storybook (create storybook) in backend/src/api/v1/storybooks.py
-- [ ] T212 Implement GET /api/v1/storybooks/{id} (get storybook) in backend/src/api/v1/storybooks.py
-- [ ] T213 Implement PUT /api/v1/storybooks/{id}/timeline (update timeline) in backend/src/api/v1/storybooks.py
-- [ ] T214 Implement POST /api/v1/storybooks/{id}/images (generate transition image) in backend/src/api/v1/storybooks.py
-- [ ] T215 Implement POST /api/v1/storybooks/{id}/narration (upload/generate narration) in backend/src/api/v1/storybooks.py
-- [ ] T216 Implement POST /api/v1/storybooks/{id}/publish (publish storybook) in backend/src/api/v1/storybooks.py
+- [x] T209 Create storybook schemas in backend/src/schemas/storybook.py
+- [x] T210 Create asset schemas in backend/src/schemas/asset.py
+- [x] T211 Implement POST /api/v1/madlibs/{id}/storybook (create storybook) in backend/src/api/v1/storybooks.py
+- [x] T212 Implement GET /api/v1/storybooks/{id} (get storybook) in backend/src/api/v1/storybooks.py
+- [x] T213 Implement PUT /api/v1/storybooks/{id}/timeline (update timeline) in backend/src/api/v1/storybooks.py
+- [x] T214 Implement POST /api/v1/storybooks/{id}/images (generate transition image) in backend/src/api/v1/storybooks.py
+- [x] T215 Implement POST /api/v1/storybooks/{id}/narration (upload/generate narration) in backend/src/api/v1/storybooks.py
+- [x] T216 Implement POST /api/v1/storybooks/{id}/publish (publish storybook) in backend/src/api/v1/storybooks.py
 
 ### Frontend Services & State
 
-- [ ] T217 Create storybook types in shared/types/storybook.ts
-- [ ] T218 Create asset types in shared/types/asset.ts
-- [ ] T219 Create storybook store in frontend/src/store/storybookStore.ts
-- [ ] T220 Create storybook API service in frontend/src/services/storybookService.ts
+- [x] T217 Create storybook types in shared/types/storybook.ts
+- [x] T218 Create asset types in shared/types/asset.ts
+- [x] T219 Create storybook store in frontend/src/store/storybookStore.ts
+- [x] T220 Create storybook API service in frontend/src/services/storybookService.ts
 
 ### Frontend Components
 
-- [ ] T221 [P] Create TimelineEditor component in frontend/src/components/story/TimelineEditor.tsx
-- [ ] T222 [P] Create AssetLibrary component in frontend/src/components/story/AssetLibrary.tsx
-- [ ] T223 [P] Create ImageGenerator component in frontend/src/components/story/ImageGenerator.tsx
-- [ ] T224 [P] Create AudioRecorder component in frontend/src/components/audio/AudioRecorder.tsx
-- [ ] T225 [P] Create TTSGenerator component in frontend/src/components/audio/TTSGenerator.tsx
-- [ ] T226 [P] Create StoryBookPreview component in frontend/src/components/story/StoryBookPreview.tsx
-- [ ] T227 Create storybook assembly page in frontend/src/pages/uncle-mat/AssembleStoryBook.tsx
+- [x] T221 [P] Create TimelineEditor component in frontend/src/components/story/TimelineEditor.tsx
+- [x] T222 [P] Create AssetLibrary component in frontend/src/components/story/AssetLibrary.tsx
+- [x] T223 [P] Create ImageGenerator component in frontend/src/components/story/ImageGenerator.tsx
+- [x] T224 [P] Create AudioRecorder component in frontend/src/components/audio/AudioRecorder.tsx
+- [x] T225 [P] Create TTSGenerator component in frontend/src/components/audio/TTSGenerator.tsx
+- [x] T226 [P] Create StoryBookPreview component in frontend/src/components/story/StoryBookPreview.tsx
+- [x] T227 Create storybook assembly page in frontend/src/pages/uncle-mat/AssembleStoryBook.tsx
 
 ### Integration
 
-- [ ] T228 [US6] Implement timeline editing with drag-and-drop
-- [ ] T229 [US6] Add AI image generation for transitions
-- [ ] T230 [US6] Integrate audio recording and TTS generation
-- [ ] T231 [US6] Implement timeline synchronization with audio
-- [ ] T232 [US6] Enable storybook preview and publishing
+- [x] T228 [US6] Implement timeline editing with drag-and-drop
+- [x] T229 [US6] Add AI image generation for transitions
+- [x] T230 [US6] Integrate audio recording and TTS generation
+- [x] T231 [US6] Implement timeline synchronization with audio
+- [x] T232 [US6] Enable storybook preview and publishing
 
 **Checkpoint**: Uncle Mats can create complete digital story books with multimedia assets
 
@@ -476,21 +476,21 @@
 
 ### Backend API Endpoints
 
-- [ ] T233 Implement GET /api/v1/libbers/storybooks (list available storybooks) in backend/src/api/v1/storybooks.py
-- [ ] T234 Implement GET /api/v1/storybooks/{id}/contributions/{libber_id} (get Libber's contributions) in backend/src/api/v1/storybooks.py
+- [x] T233 Implement GET /api/v1/libbers/storybooks (list available storybooks) in backend/src/api/v1/storybooks.py
+- [x] T234 Implement GET /api/v1/storybooks/{id}/contributions/{libber_id} (get Libber's contributions) in backend/src/api/v1/storybooks.py
 
 ### Frontend Components
 
-- [ ] T235 [P] Create StoryBookViewer component in frontend/src/components/story/StoryBookViewer.tsx
-- [ ] T236 [P] Create ContributionHighlight component in frontend/src/components/story/ContributionHighlight.tsx
-- [ ] T237 Create story book viewer page in frontend/src/pages/libber/ViewStoryBook.tsx
-- [ ] T238 Create Libber storybooks library page in frontend/src/pages/libber/MyStoryBooks.tsx
+- [x] T235 [P] Create StoryBookViewer component in frontend/src/components/story/StoryBookViewer.tsx
+- [x] T236 [P] Create ContributionHighlight component in frontend/src/components/story/ContributionHighlight.tsx
+- [x] T237 Create story book viewer page in frontend/src/pages/libber/ViewStoryBook.tsx
+- [x] T238 Create Libber storybooks library page in frontend/src/pages/libber/MyStoryBooks.tsx
 
 ### Integration
 
-- [ ] T239 [US7] Implement storybook playback with contribution markers
-- [ ] T240 [US7] Add contribution highlighting during playback
-- [ ] T241 [US7] Send completion notifications to all Libbers
+- [x] T239 [US7] Implement storybook playback with contribution markers
+- [x] T240 [US7] Add contribution highlighting during playback
+- [x] T241 [US7] Send completion notifications to all Libbers
 
 **Checkpoint**: Libbers can view and enjoy completed story books with their contributions
 
@@ -502,40 +502,40 @@
 
 ### Notifications System
 
-- [ ] T242 Create Notification model in backend/src/models/notification.py
-- [ ] T243 Create database migration for Notification table in backend/alembic/versions/008_notifications.py
-- [ ] T244 Define NotificationType and NotificationChannel enums in backend/src/models/enums.py
-- [ ] T245 Implement notification service in backend/src/services/notification_service.py
-- [ ] T246 Implement push notification client in backend/src/integrations/push_client.py
-- [ ] T247 Create notification schemas in backend/src/schemas/notification.py
-- [ ] T248 Implement GET /api/v1/notifications (list notifications) in backend/src/api/v1/notifications.py
-- [ ] T249 Implement PUT /api/v1/notifications/{id}/read (mark as read) in backend/src/api/v1/notifications.py
-- [ ] T250 Create notification types in shared/types/notification.ts
-- [ ] T251 Create notification store in frontend/src/store/notificationStore.ts
-- [ ] T252 Create notification API service in frontend/src/services/notificationService.ts
-- [ ] T253 [P] Create NotificationBell component in frontend/src/components/common/NotificationBell.tsx
-- [ ] T254 [P] Create NotificationList component in frontend/src/components/common/NotificationList.tsx
-- [ ] T255 Create notifications page in frontend/src/pages/shared/Notifications.tsx
+- [X] T242 Create Notification model in backend/src/models/notification.py
+- [X] T243 Create database migration for Notification table in backend/alembic/versions/008_notifications.py
+- [X] T244 Define NotificationType and NotificationChannel enums in backend/src/models/enums.py
+- [X] T245 Implement notification service in backend/src/services/notification_service.py
+- [X] T246 Implement push notification client in backend/src/integrations/push_client.py
+- [X] T247 Create notification schemas in backend/src/schemas/notification.py
+- [X] T248 Implement GET /api/v1/notifications (list notifications) in backend/src/api/v1/notifications.py
+- [X] T249 Implement PUT /api/v1/notifications/{id}/read (mark as read) in backend/src/api/v1/notifications.py
+- [X] T250 Create notification types in shared/types/notification.ts
+- [X] T251 Create notification store in frontend/src/store/notificationStore.ts
+- [X] T252 Create notification API service in frontend/src/services/notificationService.ts
+- [X] T253 [P] Create NotificationBell component in frontend/src/components/common/NotificationBell.tsx
+- [X] T254 [P] Create NotificationList component in frontend/src/components/common/NotificationList.tsx
+- [X] T255 Create notifications page in frontend/src/pages/shared/Notifications.tsx
 
 ### Group Management
 
-- [ ] T256 Create group schemas in backend/src/schemas/group.py
-- [ ] T257 Implement POST /api/v1/groups (create group) in backend/src/api/v1/groups.py
-- [ ] T258 Implement GET /api/v1/groups/{id} (get group details) in backend/src/api/v1/groups.py
-- [ ] T259 Implement POST /api/v1/groups/{id}/invite (invite member) in backend/src/api/v1/groups.py
-- [ ] T259a Create GroupInvitation model in backend/src/models/group_invitation.py
-- [ ] T259b Create database migration for GroupInvitation table in backend/alembic/versions/009_group_invitations.py
-- [ ] T259c Implement GET /api/v1/invitations (list pending invitations for current user) in backend/src/api/v1/invitations.py
-- [ ] T259d Implement POST /api/v1/invitations/{id}/accept (accept invitation) in backend/src/api/v1/invitations.py
-- [ ] T259e Implement POST /api/v1/invitations/{id}/reject (reject invitation) in backend/src/api/v1/invitations.py
-- [ ] T259f Send invitation notification when Uncle Mat invites Libber via notification service
-- [ ] T260 Implement GET /api/v1/groups (list user's groups) in backend/src/api/v1/groups.py
-- [ ] T261 Create group API service in frontend/src/services/groupService.ts
-- [ ] T262 [P] Create GroupList component in frontend/src/components/common/GroupList.tsx
-- [ ] T263 [P] Create GroupInvite component in frontend/src/components/common/GroupInvite.tsx
-- [ ] T263a [P] Create PendingInvitations component for Libbers in frontend/src/components/common/PendingInvitations.tsx
-- [ ] T264 Create groups page in frontend/src/pages/shared/Groups.tsx
-- [ ] T265 Create group details page in frontend/src/pages/shared/GroupDetails.tsx
+- [X] T256 Create group schemas in backend/src/schemas/group.py
+- [X] T257 Implement POST /api/v1/groups (create group) in backend/src/api/v1/groups.py
+- [X] T258 Implement GET /api/v1/groups/{id} (get group details) in backend/src/api/v1/groups.py
+- [X] T259 Implement POST /api/v1/groups/{id}/invite (invite member) in backend/src/api/v1/groups.py
+- [X] T259a Create GroupInvitation model in backend/src/models/group_invitation.py
+- [X] T259b Create database migration for GroupInvitation table in backend/alembic/versions/009_group_invitations.py
+- [X] T259c Implement GET /api/v1/invitations (list pending invitations for current user) in backend/src/api/v1/invitations.py
+- [X] T259d Implement POST /api/v1/invitations/{id}/accept (accept invitation) in backend/src/api/v1/invitations.py
+- [X] T259e Implement POST /api/v1/invitations/{id}/reject (reject invitation) in backend/src/api/v1/invitations.py
+- [X] T259f Send invitation notification when Uncle Mat invites Libber via notification service
+- [X] T260 Implement GET /api/v1/groups (list user's groups) in backend/src/api/v1/groups.py
+- [X] T261 Create group API service in frontend/src/services/groupService.ts
+- [X] T262 [P] Create GroupList component in frontend/src/components/common/GroupList.tsx
+- [X] T263 [P] Create GroupInvite component in frontend/src/components/common/GroupInvite.tsx
+- [X] T263a [P] Create PendingInvitations component for Libbers in frontend/src/components/common/PendingInvitations.tsx
+- [X] T264 Create groups page in frontend/src/pages/shared/Groups.tsx
+- [X] T265 Create group details page in frontend/src/pages/shared/GroupDetails.tsx
 
 ### Dashboard & Navigation
 

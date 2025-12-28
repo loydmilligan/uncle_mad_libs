@@ -16,6 +16,10 @@ from ...schemas.story import (
     StoryResponse,
     StoryListResponse,
     StoryListItem,
+    StoryActivationResponse,
+    LibberStoryItem,
+    LibberStoryListResponse,
+    ActiveStoryResponse,
 )
 from ...services.story_service import story_service
 from ...services.validation_service import validation_service
@@ -70,6 +74,46 @@ async def create_story(
     )
 
     return story
+
+
+@router.get("/drafts", response_model=StoryListResponse)
+async def list_draft_stories(
+    group_id: Optional[UUID] = Query(None, description="Filter by group"),
+    page: int = Query(1, ge=1, description="Page number"),
+    per_page: int = Query(50, ge=1, le=100, description="Items per page"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_uncle_mat),
+):
+    """
+    List draft stories for the current Uncle Mat.
+
+    Args:
+        group_id: Filter by group
+        page: Page number
+        per_page: Items per page
+        db: Database session
+        current_user: Current authenticated user (Uncle Mat)
+
+    Returns:
+        Paginated list of draft stories created by current user
+    """
+    offset = (page - 1) * per_page
+
+    stories, total = story_service.search_stories(
+        db=db,
+        user_id=current_user.id,  # Only user's own stories
+        status=StoryStatus.DRAFT,  # Only drafts
+        group_id=group_id,
+        limit=per_page,
+        offset=offset,
+    )
+
+    return StoryListResponse(
+        items=[StoryListItem.model_validate(s) for s in stories],
+        total=total,
+        page=page,
+        per_page=per_page,
+    )
 
 
 @router.get("/{story_id}", response_model=StoryResponse)
@@ -158,6 +202,7 @@ async def update_story(
         updated_story = story_service.update_story(
             db=db,
             story_id=story_id,
+            group_id=update_data.group_id,
             title=update_data.title,
             story_text=update_data.story_text,
             story_elements=update_data.story_elements.model_dump() if update_data.story_elements else None,
@@ -175,6 +220,50 @@ async def update_story(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         )
+
+
+@router.delete("/{story_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_story(
+    story_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_uncle_mat),
+):
+    """
+    Delete a story (Uncle Mat only).
+
+    Args:
+        story_id: Story ID
+        db: Database session
+        current_user: Current authenticated user
+
+    Raises:
+        HTTPException: If story not found or user doesn't own it
+    """
+    # Get story and check ownership
+    story = story_service.get_story(db, story_id)
+
+    if not story:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Story not found",
+        )
+
+    if story.created_by != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only delete your own stories",
+        )
+
+    # Delete the story
+    success = story_service.delete_story(db, story_id)
+
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete story",
+        )
+
+    return None
 
 
 @router.post("/{story_id}/finalize", response_model=StoryResponse)
@@ -230,46 +319,6 @@ async def finalize_story(
         )
 
 
-@router.get("/drafts", response_model=StoryListResponse)
-async def list_draft_stories(
-    group_id: Optional[UUID] = Query(None, description="Filter by group"),
-    page: int = Query(1, ge=1, description="Page number"),
-    per_page: int = Query(50, ge=1, le=100, description="Items per page"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_uncle_mat),
-):
-    """
-    List draft stories for the current Uncle Mat.
-
-    Args:
-        group_id: Filter by group
-        page: Page number
-        per_page: Items per page
-        db: Database session
-        current_user: Current authenticated user (Uncle Mat)
-
-    Returns:
-        Paginated list of draft stories created by current user
-    """
-    offset = (page - 1) * per_page
-
-    stories, total = story_service.search_stories(
-        db=db,
-        user_id=current_user.id,  # Only user's own stories
-        status=StoryStatus.DRAFT,  # Only drafts
-        group_id=group_id,
-        limit=per_page,
-        offset=offset,
-    )
-
-    return StoryListResponse(
-        items=[StoryListItem.model_validate(s) for s in stories],
-        total=total,
-        page=page,
-        per_page=per_page,
-    )
-
-
 @router.get("", response_model=StoryListResponse)
 async def list_stories(
     group_id: Optional[UUID] = Query(None, description="Filter by group"),
@@ -315,3 +364,196 @@ async def list_stories(
         page=page,
         per_page=per_page,
     )
+
+
+# =====================
+# Story Activation Endpoints
+# =====================
+
+
+@router.post("/{story_id}/activate", response_model=StoryActivationResponse)
+async def activate_story(
+    story_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_uncle_mat),
+):
+    """
+    Activate a story for its group (Uncle Mat only).
+
+    Makes this story the active story for the group. Any previously active
+    story is deactivated. A story must be MADLIBIZED or COMPLETED to be activated.
+
+    Args:
+        story_id: Story ID to activate
+        db: Database session
+        current_user: Current authenticated Uncle Mat
+
+    Returns:
+        Activated story with is_active=True
+
+    Raises:
+        HTTPException: If story not found, not ready, or user lacks permission
+    """
+    try:
+        story = story_service.activate_story(db, story_id, current_user.id)
+        return StoryActivationResponse(
+            id=story.id,
+            title=story.title,
+            status=story.status,
+            is_active=True,
+            activated_at=story.activated_at,
+            group_id=story.group_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+
+@router.post("/{story_id}/deactivate", response_model=StoryActivationResponse)
+async def deactivate_story(
+    story_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_uncle_mat),
+):
+    """
+    Deactivate a story (Uncle Mat only).
+
+    Removes this story as the active story for its group. Libbers will no
+    longer be able to interact with this story.
+
+    Args:
+        story_id: Story ID to deactivate
+        db: Database session
+        current_user: Current authenticated Uncle Mat
+
+    Returns:
+        Deactivated story with is_active=False
+
+    Raises:
+        HTTPException: If story not found or not currently active
+    """
+    try:
+        story = story_service.deactivate_story(db, story_id, current_user.id)
+        return StoryActivationResponse(
+            id=story.id,
+            title=story.title,
+            status=story.status,
+            is_active=False,
+            activated_at=story.activated_at,
+            group_id=story.group_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+
+# =====================
+# Libber Story Endpoints
+# =====================
+
+
+@router.get("/libber/available", response_model=LibberStoryListResponse)
+async def list_libber_stories(
+    include_inactive: bool = Query(False, description="Include completed/inactive stories"),
+    page: int = Query(1, ge=1, description="Page number"),
+    per_page: int = Query(50, ge=1, le=100, description="Items per page"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """
+    List stories available to the current Libber.
+
+    Returns stories from groups the Libber belongs to, with metadata about
+    which stories are active (editable) vs view-only.
+
+    Args:
+        include_inactive: Include completed/past stories (default: False)
+        page: Page number
+        per_page: Items per page
+        db: Database session
+        current_user: Current authenticated user
+
+    Returns:
+        List of stories with activity metadata
+    """
+    offset = (page - 1) * per_page
+
+    stories_with_meta, total = story_service.get_libber_stories(
+        db=db,
+        user_id=current_user.id,
+        include_inactive=include_inactive,
+        limit=per_page,
+        offset=offset,
+    )
+
+    items = []
+    for item in stories_with_meta:
+        story = item["story"]
+        items.append(LibberStoryItem(
+            id=story.id,
+            title=story.title,
+            story_type=story.story_type,
+            status=story.status,
+            is_active=item["is_active"],
+            can_interact=item["can_interact"],
+            can_view=item["can_view"],
+            activated_at=story.activated_at,
+            created_at=story.created_at,
+        ))
+
+    return LibberStoryListResponse(
+        items=items,
+        total=total,
+        page=page,
+        per_page=per_page,
+    )
+
+
+@router.get("/{story_id}/can-interact")
+async def check_story_interaction(
+    story_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """
+    Check if the current user can interact with a story.
+
+    For Libbers, returns True only if the story is active for their group.
+    For Uncle Mats, returns True if they own the story and it's editable.
+
+    Args:
+        story_id: Story ID
+        db: Database session
+        current_user: Current authenticated user
+
+    Returns:
+        Dictionary with can_interact and can_view booleans
+    """
+    from ...models.enums import UserRole
+
+    story = story_service.get_story(db, story_id)
+    if not story:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Story not found",
+        )
+
+    if current_user.role == UserRole.LIBBER:
+        can_interact = story_service.can_libber_interact_with_story(
+            db, story_id, current_user.id
+        )
+        can_view = story.can_libber_view() if hasattr(story, "can_libber_view") else True
+    else:
+        # Uncle Mat - can edit if they own it and it's in draft
+        can_interact = story.created_by == current_user.id and story.can_edit()
+        can_view = True
+
+    return {
+        "canInteract": can_interact,
+        "canView": can_view,
+        "isActive": story.is_active,
+    }

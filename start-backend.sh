@@ -14,5 +14,7 @@ fi
 popd >/dev/null
 
 cd "$PROJECT_ROOT/backend"
+# Unset old environment variables to use .env file values
+unset OPENROUTER_API_KEY OPENROUTER_STORY_MODEL 2>/dev/null || true
 echo "Starting Uncle Mad Libs Backend API..."
-poetry run uvicorn src.main:app --reload --port 8000
+poetry run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000

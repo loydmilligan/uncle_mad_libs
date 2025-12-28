@@ -385,9 +385,11 @@ class SessionCompletionService:
             db, session_id
         )
 
+        status_value = getattr(session.status, "value", session.status)
+
         return {
             "session_id": str(session_id),
-            "status": session.status.value,
+            "status": status_value,
             "session_number": session.session_number,
             "activities": {
                 "total": total_activities,

@@ -204,82 +204,88 @@ List all stories in a group.
 
 ### Madlibization
 
-#### POST /stories/{story_id}/madlibi ze
+#### POST /madlibs/stories/{story_id}/analyze
 
-Start madlibization workflow for finalized story.
+Analyze a finalized story for blank suggestions.
 
 **Authentication**: Required (Uncle Mat)
 
-**Request Body**: None
-
-**Response**: `201 Created`
+**Request Body**:
 ```json
 {
-  "mad_lib_id": "uuid",
+  "min_blanks": 10,
+  "max_blanks": 20,
+  "include_relational": true
+}
+```
+
+**Response**: `200 OK`
+```json
+{
   "story_id": "uuid",
-  "status": "draft",
-  "suggested_blanks": [
+  "story_title": "string",
+  "suggestions": [
     {
       "position": 45,
       "original_word": "beautiful",
-      "part_of_speech": "adjective",
+      "blank_type": "adjective",
       "context_before": "the forest was",
       "context_after": "and mysterious",
       "ai_rationale": "Good adjective choice for variety"
-    },
-    {
-      "position": 123,
-      "original_word": "ran",
-      "part_of_speech": "verb",
-      "context_before": "Luna quickly",
-      "context_after": "through the trees",
-      "ai_rationale": "Action verb that kids can relate to"
     }
-  ]
+  ],
+  "total_suggestions": 15,
+  "relational_count": 2,
+  "traditional_count": 13
 }
 ```
 
 **Errors**:
 - `400` - Story not finalized
-- `403` - User not Uncle Mat
+- `403` - User not Uncle Mat or not owner
 - `404` - Story not found
-- `409` - Story already has a mad lib
 
 ---
 
-#### GET /mad-libs/{mad_lib_id}/suggested-blanks
+#### POST /madlibs
 
-Get AI-suggested blanks for review.
+Create a mad lib for a finalized story.
 
 **Authentication**: Required (Uncle Mat)
 
-**Response**: `200 OK`
+**Request Body**:
 ```json
 {
-  "mad_lib_id": "uuid",
   "story_id": "uuid",
-  "suggestions": [
-    {
-      "id": "temp-uuid",  // temporary until approved
-      "position": 45,
-      "original_word": "beautiful",
-      "part_of_speech": "adjective",
-      "context_before": "...",
-      "context_after": "...",
-      "ai_rationale": "...",
-      "confidence": 0.92
-    }
-  ],
-  "total_suggestions": 15,
-  "recommended_count": 12
+  "group_id": "uuid"
 }
 ```
 
+**Response**: `201 Created` (MadLibResponse)
+
+**Errors**:
+- `400` - Story not finalized or mad lib already exists
+- `403` - User not Uncle Mat or not owner
+- `404` - Story not found
+
 ---
 
-#### POST /mad-libs/{mad_lib_id}/blanks
+#### GET /madlibs/{madlib_id}
 
-Add or approve blanks for the mad lib.
+Get mad lib details.
+
+**Authentication**: Required (Group member)
+
+**Response**: `200 OK` (MadLibResponse)
+
+**Errors**:
+- `404` - Mad lib not found
+
+---
+
+#### PUT /madlibs/{madlib_id}/blanks
+
+Create/update blanks for the mad lib.
 
 **Authentication**: Required (Uncle Mat)
 
@@ -288,93 +294,37 @@ Add or approve blanks for the mad lib.
 {
   "blanks": [
     {
-      "position": 45,
+      "position_in_story": 45,
       "original_word": "beautiful",
-      "part_of_speech": "adjective",
-      "hint": "something that looks nice",  // optional
-      "educational_content": {  // optional, auto-generated if not provided
-        "definition": "...",
-        "examples": ["...", "..."],
-        "mini_game_type": "matching",
-        "mini_game_data": {...}
-      }
-    }
-  ],
-  "action": "add | replace"  // add new blanks or replace all
-}
-```
-
-**Response**: `201 Created` or `200 OK`
-```json
-{
-  "mad_lib_id": "uuid",
-  "total_blanks": 12,
-  "blanks": [
-    {
-      "id": "uuid",
-      "position": 45,
-      "original_word": "beautiful",
-      "part_of_speech": "adjective",
-      "context_before": "...",
-      "context_after": "...",
-      "hint": "...",
-      "status": "pending",
-      "created_at": "2025-12-22T11:00:00Z"
+      "blank_type": "adjective",
+      "context_before": "the forest was",
+      "context_after": "and mysterious",
+      "hint": "something that looks nice",
+      "reference_word": null,
+      "reference_position": null
     }
   ]
 }
 ```
 
-**Errors**:
-- `400` - Invalid part of speech or position
-- `403` - User not Uncle Mat
-- `422` - Position conflicts with existing blank
-
----
-
-#### DELETE /mad-libs/{mad_lib_id}/blanks/{blank_id}
-
-Remove a blank from the mad lib.
-
-**Authentication**: Required (Uncle Mat)
-
-**Response**: `204 No Content`
-
-**Errors**:
-- `400` - Mad lib already submitted
-- `403` - User not Uncle Mat
-- `404` - Blank not found
-
----
-
-#### GET /mad-libs/{mad_lib_id}/preview
-
-Preview the mad lib with blanks marked.
-
-**Authentication**: Required (Group member)
-
 **Response**: `200 OK`
 ```json
 {
-  "mad_lib_id": "uuid",
-  "story_title": "string",
-  "preview_text": "Once upon a time, there was a {adjective} fox named {noun}...",
-  "blanks": [
-    {
-      "id": "uuid",
-      "position": 12,
-      "part_of_speech": "adjective",
-      "placeholder": "{adjective}",
-      "context": "...there was a ___ fox..."
-    }
-  ],
+  "created": 12,
+  "updated": 0,
+  "errors": [],
   "total_blanks": 12
 }
 ```
 
+**Errors**:
+- `400` - Mad lib not editable or invalid blank data
+- `403` - User not Uncle Mat or not owner
+- `404` - Mad lib not found
+
 ---
 
-#### POST /mad-libs/{mad_lib_id}/submit
+#### POST /madlibs/{madlib_id}/submit
 
 Submit the mad lib to make it available for Libbers.
 
@@ -382,93 +332,47 @@ Submit the mad lib to make it available for Libbers.
 
 **Request Body**: None
 
-**Response**: `200 OK`
-```json
-{
-  "mad_lib_id": "uuid",
-  "status": "submitted",
-  "submitted_at": "2025-12-22T11:30:00Z",
-  "total_blanks": 12,
-  "notifications_sent": 3  // number of Libbers notified
-}
-```
+**Response**: `200 OK` (MadLibResponse)
 
 **Errors**:
 - `400` - Not enough blanks (minimum 3) or mad lib already submitted
-- `403` - User not Uncle Mat
+- `403` - User not Uncle Mat or not owner
 - `404` - Mad lib not found
 
 ---
 
-#### GET /mad-libs/{mad_lib_id}
+#### GET /madlibs
 
-Get mad lib details and progress.
-
-**Authentication**: Required (Group member)
-
-**Response**: `200 OK`
-```json
-{
-  "id": "uuid",
-  "story_id": "uuid",
-  "group_id": "uuid",
-  "story_title": "string",
-  "submitted_by": {
-    "id": "uuid",
-    "display_name": "Uncle Matt"
-  },
-  "total_blanks": 12,
-  "blanks_completed": 5,
-  "status": "in_progress",
-  "submitted_at": "2025-12-22T11:30:00Z",
-  "progress_percent": 41.67,
-  "participating_libbers": [
-    {
-      "id": "uuid",
-      "display_name": "Emma",
-      "submissions_count": 2
-    }
-  ]
-}
-```
-
----
-
-#### GET /mad-libs/{mad_lib_id}/blanks
-
-Get all blanks for a mad lib.
+List mad libs with filters and pagination.
 
 **Authentication**: Required (Group member)
 
 **Query Parameters**:
-- `status`: Filter by status (pending, submitted, finalized)
-- `part_of_speech`: Filter by part of speech
+- `group_id`: Filter by group (optional)
+- `status`: Filter by status (optional)
+- `page`: Page number (default: 1)
+- `per_page`: Items per page (default: 50, max: 100)
 
 **Response**: `200 OK`
 ```json
 {
-  "mad_lib_id": "uuid",
-  "blanks": [
+  "items": [
     {
       "id": "uuid",
-      "position": 45,
-      "part_of_speech": "adjective",
-      "context_before": "the forest was",
-      "context_after": "and mysterious",
-      "original_word": "beautiful",
-      "hint": "something that looks nice",
-      "status": "submitted",
-      "final_word": "sparkly",  // if finalized
-      "submissions_count": 2,    // number of Libber submissions
-      "created_at": "2025-12-22T11:00:00Z"
+      "story_id": "uuid",
+      "story_title": "string",
+      "story_type": "fairy_tale",
+      "total_blanks": 12,
+      "blanks_completed": 5,
+      "status": "in_progress",
+      "submitted_at": "2025-12-22T11:30:00Z",
+      "created_at": "2025-12-22T11:00:00Z",
+      "updated_at": "2025-12-22T11:30:00Z"
     }
   ],
-  "total": 12,
-  "by_status": {
-    "pending": 7,
-    "submitted": 3,
-    "finalized": 2
-  }
+  "total": 1,
+  "page": 1,
+  "per_page": 50
 }
 ```
 
@@ -568,7 +472,7 @@ Callback for async madlibization analysis.
 - Story lists: Cache for 5 minutes (invalidate on create/update)
 - Individual stories: Cache for 15 minutes (invalidate on update)
 - Mad lib suggestions: No cache (always fresh AI analysis)
-- Mad lib preview: Cache for 1 hour (invalidate on blank changes)
+- Mad lib details: Cache for 5 minutes (invalidate on blank changes)
 
 ---
 
@@ -577,7 +481,7 @@ Callback for async madlibization analysis.
 Use Server-Sent Events (SSE) for real-time notifications:
 
 ```
-GET /sse/mad-libs/{mad_lib_id}
+GET /sse/madlibs/{madlib_id}
 ```
 
 Events:

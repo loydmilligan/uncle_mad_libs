@@ -1,6 +1,6 @@
 """MadLib model for story blanks and word submissions."""
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import Integer, ForeignKey, Enum, DateTime
@@ -55,7 +55,7 @@ class MadLib(Base, UUIDMixin, TimestampMixin):
 
     # Status and timestamps
     status: Mapped[MadLibStatus] = mapped_column(
-        Enum(MadLibStatus),
+        Enum(MadLibStatus, values_callable=lambda x: [e.value for e in x]),
         nullable=False,
         default=MadLibStatus.DRAFT,
     )
@@ -76,6 +76,11 @@ class MadLib(Base, UUIDMixin, TimestampMixin):
         "LearningSession",
         back_populates="mad_lib",
         cascade="all, delete-orphan",
+    )
+    storybook: Mapped[Optional["StoryBook"]] = relationship(
+        "StoryBook",
+        back_populates="madlib",
+        uselist=False,
     )
 
     def __repr__(self) -> str:

@@ -31,6 +31,8 @@ from .learning_activity import LearningActivity
 from .word_submission import WordSubmission
 from .video import Video
 from .feedback_message import FeedbackMessage
+from .storybook import StoryBook
+from .storybook_asset import StoryBookAsset
 
 __all__ = [
     "Base",
@@ -65,4 +67,6 @@ __all__ = [
     "WordSubmission",
     "Video",
     "FeedbackMessage",
+    "StoryBook",
+    "StoryBookAsset",
 ]

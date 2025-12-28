@@ -1,6 +1,6 @@
 """Authentication service for JWT token management."""
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Optional, Union
 from uuid import UUID
 
 from jose import JWTError, jwt
@@ -10,13 +10,13 @@ from ..models.enums import UserRole
 
 
 def create_access_token(
-    user_id: UUID, role: UserRole, expires_delta: Optional[timedelta] = None
+    user_id: UUID, role: Union[UserRole, str], expires_delta: Optional[timedelta] = None
 ) -> str:
     """Create a JWT access token.
 
     Args:
         user_id: The user's UUID
-        role: The user's role
+        role: The user's role (either UserRole enum or string)
         expires_delta: Optional custom expiration time
 
     Returns:
@@ -27,9 +27,12 @@ def create_access_token(
     else:
         expire = datetime.utcnow() + timedelta(minutes=settings.JWT_EXPIRATION_MINUTES)
 
+    # Handle both UserRole enum and string
+    role_value = role.value if isinstance(role, UserRole) else role
+
     to_encode = {
         "sub": str(user_id),
-        "role": role.value,
+        "role": role_value,
         "exp": expire,
         "iat": datetime.utcnow(),
     }
@@ -73,7 +76,7 @@ def refresh_access_token(token: str) -> str:
     """
     payload = decode_access_token(token)
     user_id = UUID(payload["sub"])
-    role = UserRole(payload["role"])
+    role = payload["role"]  # Keep as string
 
     # Create new token with fresh expiration
     return create_access_token(user_id, role)

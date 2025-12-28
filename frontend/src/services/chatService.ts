@@ -47,6 +47,7 @@ export const useSendChatMessage = () => {
     setChatSessionId,
     addChatMessage,
     setGenerating,
+    setCurrentStory,
   } = useStoryStore();
 
   return useMutation({
@@ -73,6 +74,29 @@ export const useSendChatMessage = () => {
       };
       addChatMessage(aiMessage);
       setGenerating(false);
+
+      // Handle story extraction if metadata is present
+      if (response.metadata && response.metadata.story_elements) {
+        const elements = response.metadata.story_elements;
+
+        // Create a story object from extracted elements
+        const story: any = {
+          title: elements.title || 'Untitled Story',
+          storyText: response.metadata.story_text || '',
+          storyElements: {
+            characters: elements.characters || [],
+            setting: elements.setting || { time: '', place: '', atmosphere: '' },
+            plot: elements.plot || { beginning: '', middle: '', end: '' },
+            moral: elements.moral || '',
+            style: elements.style || '',
+            themes: elements.themes || [],
+          },
+          storyType: 'fairy_tale', // Default, will be updated
+          status: 'draft',
+        };
+
+        setCurrentStory(story);
+      }
     },
     onError: () => {
       setGenerating(false);

@@ -51,7 +51,7 @@ async def get_madlib_submissions(
         HTTPException: If unauthorized or not found
     """
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can review submissions",
@@ -102,7 +102,7 @@ async def get_blank_submissions(
         HTTPException: If unauthorized or not found
     """
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can review submissions",
@@ -147,7 +147,7 @@ async def select_final_word(
         HTTPException: If unauthorized or invalid
     """
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can select final words",
@@ -196,7 +196,7 @@ async def clear_final_selection(
         HTTPException: If unauthorized
     """
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can clear selections",
@@ -246,7 +246,7 @@ async def combine_submissions(
         HTTPException: If unauthorized or invalid
     """
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can combine submissions",
@@ -307,7 +307,7 @@ async def get_submission_statistics(
         HTTPException: If unauthorized
     """
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can view statistics",
@@ -355,7 +355,7 @@ async def create_custom_word(
     from datetime import datetime
 
     # Verify user is Uncle Mat
-    if current_user.role != UserRole.UNCLE_MAT:
+    if current_user.role != UserRole.UNCLE_MAT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Uncle Mats can create custom words",

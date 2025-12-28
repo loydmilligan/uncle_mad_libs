@@ -53,7 +53,7 @@ class FeedbackService:
         # Verify Uncle Mat has permission
         # (Could add more sophisticated authorization here)
         uncle_mat = db.query(User).filter(User.id == uncle_mat_id).first()
-        if not uncle_mat or uncle_mat.role != UserRole.UNCLE_MAT:
+        if not uncle_mat or uncle_mat.role != UserRole.UNCLE_MAT.value:
             raise ValueError("Only Uncle Mats can send feedback")
 
         # Validate message

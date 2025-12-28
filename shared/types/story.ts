@@ -49,7 +49,7 @@ export interface StoryElements {
  */
 export interface Story {
   id: string;
-  groupId: string;
+  groupId?: string;
   createdBy: string;
   title: string;
   storyType: StoryType;
@@ -65,7 +65,7 @@ export interface Story {
  * Story creation request
  */
 export interface StoryCreateRequest {
-  groupId: string;
+  groupId?: string;
   title: string;
   storyType: StoryType;
   storyText: string;
@@ -76,6 +76,7 @@ export interface StoryCreateRequest {
  * Story update request
  */
 export interface StoryUpdateRequest {
+  groupId?: string;
   title?: string;
   storyText?: string;
   storyElements?: StoryElements;
@@ -128,7 +129,7 @@ export interface ChatMessageRequest {
   message: string;
   sessionId?: string;
   storyType: StoryType;
-  groupId: string;
+  groupId?: string;  // Optional - backend will use user's first group if not provided
 }
 
 /**
@@ -137,6 +138,11 @@ export interface ChatMessageRequest {
 export interface ChatMessageResponse {
   message: string;
   sessionId: string;
+  metadata?: {
+    story_text?: string;
+    story_elements?: any;
+    ready_for_review?: boolean;
+  };
 }
 
 /**

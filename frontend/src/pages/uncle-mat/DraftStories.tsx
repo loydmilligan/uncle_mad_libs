@@ -36,10 +36,14 @@ export const DraftStories: React.FC = () => {
   const deleteStory = useDeleteStory();
 
   const handleEditStory = (storyId: string) => {
-    navigate(`/uncle-mat/stories/${storyId}/edit`);
+    navigate(`/uncle-mat/edit-story/${storyId}`);
   };
 
-  const handleResumeStory = (storyId: string) => {
+  const handleContinueToMadlibize = (storyId: string, groupId: string) => {
+    navigate(`/uncle-mat/madlibize/${storyId}?groupId=${groupId}`);
+  };
+
+  const handleResumeEditing = (storyId: string) => {
     navigate(`/uncle-mat/stories/create?resumeId=${storyId}`);
   };
 
@@ -170,16 +174,16 @@ export const DraftStories: React.FC = () => {
                       <Button
                         size="sm"
                         colorScheme="brand"
-                        onClick={() => handleResumeStory(story.id)}
+                        onClick={() => handleContinueToMadlibize(story.id, story.groupId)}
                         flex={1}
                       >
-                        Continue
+                        Madlibize →
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
                         leftIcon={<FiEdit2 />}
-                        onClick={() => handleEditStory(story.id)}
+                        onClick={() => handleResumeEditing(story.id)}
                       >
                         Edit
                       </Button>

@@ -43,7 +43,7 @@ class Blank(Base, UUIDMixin, TimestampMixin):
 
     # Blank definition
     blank_type: Mapped[BlankType] = mapped_column(
-        Enum(BlankType),
+        Enum(BlankType, values_callable=lambda x: [e.value for e in x]),
         nullable=False,
     )
     original_word: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -76,7 +76,7 @@ class Blank(Base, UUIDMixin, TimestampMixin):
 
     # Status
     status: Mapped[BlankStatus] = mapped_column(
-        Enum(BlankStatus),
+        Enum(BlankStatus, values_callable=lambda x: [e.value for e in x]),
         nullable=False,
         default=BlankStatus.PENDING,
     )

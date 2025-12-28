@@ -38,7 +38,12 @@ export const madlibApi = {
    * Create a mad lib
    */
   createMadLib: async (data: MadLibCreateRequest): Promise<MadLib> => {
-    return api.post<MadLib>('/madlibs', data);
+    // Transform camelCase to snake_case for backend API
+    const payload = {
+      story_id: data.storyId,
+      group_id: data.groupId,
+    };
+    return api.post<MadLib>('/madlibs', payload);
   },
 
   /**

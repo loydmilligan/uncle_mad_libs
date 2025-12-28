@@ -21,6 +21,7 @@ import {
   AccordionPanel,
   AccordionIcon,
   useToast,
+  Select,
 } from '@chakra-ui/react';
 import { FiPlus, FiTrash2 } from 'react-icons/fi';
 import { useStoryStore } from '../../store/storyStore';
@@ -46,7 +47,22 @@ export const StoryElementsForm: React.FC<StoryElementsFormProps> = ({
     );
   }
 
-  const elements = currentStory.storyElements;
+  // Ensure storyElements has proper structure with defaults
+  const elements = currentStory.storyElements || {
+    characters: [],
+    setting: { time: '', place: '', atmosphere: '' },
+    plot: { beginning: '', middle: '', end: '', climax: '' },
+    moral: '',
+    themes: [],
+    style: 'narrative'
+  };
+
+  // Ensure all required fields exist
+  if (!elements.characters) elements.characters = [];
+  if (!elements.setting) elements.setting = { time: '', place: '', atmosphere: '' };
+  if (!elements.plot) elements.plot = { beginning: '', middle: '', end: '', climax: '' };
+  if (!elements.moral) elements.moral = '';
+  if (!elements.themes) elements.themes = [];
 
   const handleCharacterChange = (index: number, field: keyof Character, value: string) => {
     const updatedCharacters = [...elements.characters];
@@ -185,15 +201,19 @@ export const StoryElementsForm: React.FC<StoryElementsFormProps> = ({
 
                     <FormControl>
                       <FormLabel>Role</FormLabel>
-                      <Input
+                      <Select
                         value={character.role || ''}
                         onChange={(e) =>
                           handleCharacterChange(index, 'role', e.target.value)
                         }
-                        placeholder="e.g., protagonist, helper, villain"
-                        isReadOnly={readOnly}
+                        placeholder="Select role"
+                        isDisabled={readOnly}
                         bg="white"
-                      />
+                      >
+                        <option value="main">Main Character</option>
+                        <option value="antagonist">Antagonist</option>
+                        <option value="supporting">Supporting Character</option>
+                      </Select>
                     </FormControl>
 
                     <FormControl>
@@ -254,19 +274,19 @@ export const StoryElementsForm: React.FC<StoryElementsFormProps> = ({
               <FormControl>
                 <FormLabel>Time Period</FormLabel>
                 <Input
-                  value={elements.setting?.timePeriod || ''}
-                  onChange={(e) => handleSettingChange('timePeriod', e.target.value)}
+                  value={elements.setting?.time || ''}
+                  onChange={(e) => handleSettingChange('time', e.target.value)}
                   placeholder="e.g., once upon a time, modern day, future"
                   isReadOnly={readOnly}
                 />
               </FormControl>
 
               <FormControl>
-                <FormLabel>Description</FormLabel>
+                <FormLabel>Atmosphere</FormLabel>
                 <Textarea
-                  value={elements.setting?.description || ''}
-                  onChange={(e) => handleSettingChange('description', e.target.value)}
-                  placeholder="Describe the setting in detail"
+                  value={elements.setting?.atmosphere || ''}
+                  onChange={(e) => handleSettingChange('atmosphere', e.target.value)}
+                  placeholder="Describe the setting atmosphere"
                   isReadOnly={readOnly}
                   rows={3}
                 />

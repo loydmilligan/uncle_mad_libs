@@ -23,14 +23,19 @@ import { ChatMessage } from '../../../../shared/types';
 
 export interface ChatInterfaceProps {
   storyType?: string;
+  groupId?: string;
   onStoryGenerated?: (storyText: string) => void;
+  onReviewRequested?: () => void;
 }
 
 export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   storyType = 'fairy_tale',
+  groupId,
   onStoryGenerated,
+  onReviewRequested,
 }) => {
   const [inputMessage, setInputMessage] = useState('');
+  const [showReviewButton, setShowReviewButton] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { chatMessages, isGenerating, chatSessionId } = useStoryStore();
@@ -46,8 +51,51 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages]);
 
+  // Check if last AI message contains a complete story
+  useEffect(() => {
+    if (chatMessages.length === 0) {
+      setShowReviewButton(false);
+      return;
+    }
+
+    const lastMessage = chatMessages[chatMessages.length - 1];
+    if (lastMessage?.role === 'assistant') {
+      // Check if message contains story indicators
+      const hasStoryStructure =
+        lastMessage.content.includes('**Title:**') ||
+        lastMessage.content.includes('**Characters:**') ||
+        lastMessage.content.includes('**Setting:**') ||
+        lastMessage.content.includes('**Moral:**') ||
+        (lastMessage.content.length > 500 && lastMessage.content.includes('story'));
+
+      setShowReviewButton(hasStoryStructure);
+    }
+  }, [chatMessages]);
+
+  const handleReviewStory = async () => {
+    if (isGenerating) return;
+
+    try {
+      // Send the "review" command
+      await sendMessage.mutateAsync({
+        message: 'review',
+        sessionId: chatSessionId || undefined,
+        storyType,
+        groupId: groupId || undefined,
+      });
+
+      // Notify parent to switch to review tab
+      if (onReviewRequested) {
+        onReviewRequested();
+      }
+    } catch (error) {
+      console.error('Failed to request review:', error);
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || isGenerating) return;
+
 
     const message = inputMessage.trim();
     setInputMessage('');
@@ -57,6 +105,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         message,
         sessionId: chatSessionId || undefined,
         storyType,
+        groupId: groupId || undefined,
       });
 
       // Check if the AI response contains a complete story
@@ -156,6 +205,51 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           <div ref={messagesEndRef} />
         </VStack>
       </Box>
+
+      {/* Big Green Review Button */}
+      {showReviewButton && !isGenerating && (
+        <Box
+          w="full"
+          bg="green.50"
+          borderWidth={2}
+          borderColor="green.400"
+          borderRadius="xl"
+          p={4}
+          animation="pulse 2s ease-in-out infinite"
+          sx={{
+            '@keyframes pulse': {
+              '0%, 100%': {
+                boxShadow: '0 0 0 0 rgba(72, 187, 120, 0.4)',
+              },
+              '50%': {
+                boxShadow: '0 0 0 15px rgba(72, 187, 120, 0)',
+              },
+            },
+          }}
+        >
+          <VStack spacing={2}>
+            <Text fontSize="sm" fontWeight="semibold" color="green.700">
+              ✓ Story Created! Ready to review?
+            </Text>
+            <Button
+              onClick={handleReviewStory}
+              colorScheme="green"
+              size="lg"
+              w="full"
+              fontSize="lg"
+              fontWeight="bold"
+              leftIcon={<FiSend />}
+              _hover={{ transform: 'scale(1.02)' }}
+              transition="all 0.2s"
+            >
+              Review Story →
+            </Button>
+            <Text fontSize="xs" color="green.600">
+              Click to edit characters, setting, plot, and moral
+            </Text>
+          </VStack>
+        </Box>
+      )}
 
       {/* Input Area */}
       <HStack spacing={2}>

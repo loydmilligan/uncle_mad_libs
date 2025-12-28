@@ -1,272 +1,353 @@
 /**
  * Review Submissions Page
- * Uncle Mat reviews Libber word submissions and performance
+ * Uncle Mat reviews all Libber submissions and selects final words
  */
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import {
   Box,
+  Container,
   VStack,
   HStack,
   Text,
-  Heading,
   Button,
-  Tabs,
-  TabList,
-  TabPanels,
-  Tab,
-  TabPanel,
-  Badge,
-  useToast,
-  Spinner,
-  Center,
   Select,
+  Icon,
+  useToast,
+  useColorModeValue,
+  Progress,
+  Badge,
+  SimpleGrid,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalHeader,
+  ModalBody,
+  ModalCloseButton,
+  useDisclosure,
+  Center,
+  Spinner,
 } from '@chakra-ui/react';
-import { FiUser, FiTrendingUp } from 'react-icons/fi';
-import { LibberPerformance } from '../../components/learning/LibberPerformance';
+import { FiArrowLeft, FiCheck, FiZap, FiMessageCircle } from 'react-icons/fi';
+import { SubmissionReview } from '../../components/story/SubmissionReview';
+import { SubmissionComparison } from '../../components/story/SubmissionComparison';
+import { FeedbackForm } from '../../components/story/FeedbackForm';
+import { submissionService } from '../../services/submissionService';
+import { feedbackService } from '../../services/feedbackService';
+import { useReviewStore } from '../../store/reviewStore';
+import { EncouragementType } from '../../../../shared/types';
 
-interface LibberOption {
-  id: string;
-  displayName: string;
-}
-
-interface ActivityData {
-  id: string;
-  sessionId: string;
-  activityType: string;
-  blankType: string;
-  completionStatus: string;
-  performanceData: any;
-  startedAt: string;
-  completedAt?: string;
-}
-
-/**
- * Review submissions and performance page for Uncle Mat
- */
-export const ReviewSubmissions: React.FC = () => {
+export const ReviewSubmissionsPage: React.FC = () => {
+  const { madlibId } = useParams<{ madlibId: string }>();
   const navigate = useNavigate();
   const toast = useToast();
 
-  const [libbers, setLibbers] = useState<LibberOption[]>([]);
-  const [selectedLibberId, setSelectedLibberId] = useState<string>('');
-  const [activities, setActivities] = useState<ActivityData[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const {
+    isOpen: isFeedbackOpen,
+    onOpen: onFeedbackOpen,
+    onClose: onFeedbackClose,
+  } = useDisclosure();
 
-  // Load Libbers list on mount
-  useEffect(() => {
-    loadLibbers();
-  }, []);
+  const {
+    isOpen: isCompareOpen,
+    onOpen: onCompareOpen,
+    onClose: onCompareClose,
+  } = useDisclosure();
 
-  // Load activities when Libber selected
+  const currentMadLib = useReviewStore((state) => state.currentMadLib);
+  const selectedSubmissions = useReviewStore((state) => state.selectedSubmissions);
+  const statistics = useReviewStore((state) => state.statistics);
+  const setCurrentMadLib = useReviewStore((state) => state.setCurrentMadLib);
+  const setStatistics = useReviewStore((state) => state.setStatistics);
+  const toggleSubmissionSelection = useReviewStore(
+    (state) => state.toggleSubmissionSelection
+  );
+  const clearSubmissionSelection = useReviewStore(
+    (state) => state.clearSubmissionSelection
+  );
+
+  const [selectedBlankIndex, setSelectedBlankIndex] = useState(0);
+  const [feedbackSubmissionId, setFeedbackSubmissionId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const bgColor = useColorModeValue('gray.50', 'gray.900');
+
   useEffect(() => {
-    if (selectedLibberId) {
-      loadLibberActivities();
+    if (madlibId) {
+      loadSubmissions();
+      loadStatistics();
     }
-  }, [selectedLibberId]);
+  }, [madlibId]);
 
-  /**
-   * Load list of Libbers (simplified - would come from API)
-   */
-  const loadLibbers = async () => {
-    // TODO: Replace with actual API call
-    // For now, using mock data
-    setLibbers([
-      { id: '1', displayName: 'Sample Libber' },
-    ]);
-  };
-
-  /**
-   * Load activities for selected Libber
-   */
-  const loadLibberActivities = async () => {
-    if (!selectedLibberId) return;
-
-    setIsLoading(true);
-
+  const loadSubmissions = async () => {
     try {
-      // TODO: Replace with actual API call to GET /api/v1/libbers/{id}/activities
-      // const response = await fetch(`/api/v1/libbers/${selectedLibberId}/activities`);
-      // const data = await response.json();
-      // setActivities(data.items);
-
-      // Mock data for now
-      setActivities([]);
+      setIsLoading(true);
+      const data = await submissionService.getMadLibSubmissions(madlibId!);
+      setCurrentMadLib(data);
     } catch (error) {
       toast({
-        title: 'Error Loading Activities',
-        description: error instanceof Error ? error.message : 'Failed to load activities',
+        title: 'Error',
+        description: 'Failed to load submissions',
         status: 'error',
         duration: 5000,
-        isClosable: true,
       });
     } finally {
       setIsLoading(false);
     }
   };
 
+  const loadStatistics = async () => {
+    try {
+      const stats = await submissionService.getStatistics(madlibId!);
+      setStatistics(stats);
+    } catch (error) {
+      console.error('Failed to load statistics:', error);
+    }
+  };
+
+  const handleSelectFinal = async (submissionId: string) => {
+    try {
+      const blank = currentMadLib?.blanks[selectedBlankIndex];
+      if (!blank) return;
+
+      await submissionService.selectFinalWord(blank.blank_id, submissionId);
+      toast({
+        title: 'Final Word Selected',
+        status: 'success',
+        duration: 3000,
+      });
+      await loadSubmissions();
+      await loadStatistics();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to select final word',
+        status: 'error',
+        duration: 5000,
+      });
+    }
+  };
+
+  const handleCombine = async (submissionIds: string[]) => {
+    try {
+      const blank = currentMadLib?.blanks[selectedBlankIndex];
+      if (!blank) return;
+
+      const result = await submissionService.combineSubmissions(
+        blank.blank_id,
+        submissionIds
+      );
+      toast({
+        title: 'Submissions Combined!',
+        description: `Created: "${result.combined_word}"`,
+        status: 'success',
+        duration: 5000,
+      });
+      clearSubmissionSelection();
+      onCompareClose();
+      await loadSubmissions();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to combine submissions',
+        status: 'error',
+        duration: 5000,
+      });
+    }
+  };
+
+  const handleSendFeedback = async (
+    submissionId: string,
+    type: EncouragementType,
+    message: string
+  ) => {
+    try {
+      await feedbackService.sendFeedback(submissionId, {
+        submission_id: submissionId,
+        encouragement_type: type,
+        message,
+      });
+      toast({
+        title: 'Feedback Sent!',
+        status: 'success',
+        duration: 3000,
+      });
+      onFeedbackClose();
+      setFeedbackSubmissionId(null);
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <Center minH="100vh">
+        <VStack spacing={4}>
+          <Spinner size="xl" color="brand.500" />
+          <Text>Loading submissions...</Text>
+        </VStack>
+      </Center>
+    );
+  }
+
+  if (!currentMadLib || currentMadLib.blanks.length === 0) {
+    return (
+      <Container maxW="container.md" py={8}>
+        <VStack spacing={6}>
+          <Text fontSize="xl">No submissions yet</Text>
+          <Button leftIcon={<FiArrowLeft />} onClick={() => navigate('/uncle-mat/madlibs')}>
+            Back to Mad Libs
+          </Button>
+        </VStack>
+      </Container>
+    );
+  }
+
+  const currentBlank = currentMadLib.blanks[selectedBlankIndex];
+  const selectedSubmissionsList = currentBlank.submissions.filter((s) =>
+    selectedSubmissions.has(s.id)
+  );
+
   return (
-    <Box p={6} maxW="1400px" mx="auto">
-      <VStack spacing={6} align="stretch">
-        {/* Header */}
-        <HStack justify="space-between">
-          <Heading size="xl">Review Libber Performance</Heading>
-          <Badge colorScheme="purple" fontSize="md" px={3} py={1}>
-            Uncle Mat View
-          </Badge>
-        </HStack>
-
-        {/* Libber Selection */}
-        <Box
-          p={4}
-          bg="white"
-          borderRadius="md"
-          border="1px solid"
-          borderColor="gray.200"
-        >
-          <HStack spacing={4}>
-            <FiUser size={20} />
-            <Text fontWeight="semibold">Select Libber:</Text>
-            <Select
-              value={selectedLibberId}
-              onChange={(e) => setSelectedLibberId(e.target.value)}
-              placeholder="Choose a Libber to review"
-              maxW="300px"
-            >
-              {libbers.map((libber) => (
-                <option key={libber.id} value={libber.id}>
-                  {libber.displayName}
-                </option>
-              ))}
-            </Select>
-          </HStack>
-        </Box>
-
-        {/* Content */}
-        {selectedLibberId ? (
-          <Tabs colorScheme="brand">
-            <TabList>
-              <Tab>
-                <HStack spacing={2}>
-                  <FiTrendingUp />
-                  <Text>Performance Analytics</Text>
+    <Box bg={bgColor} minH="100vh">
+      <Container maxW="container.xl" py={8}>
+        <VStack spacing={6} align="stretch">
+          {/* Header */}
+          <HStack justify="space-between">
+            <VStack align="start" spacing={2}>
+              <Text fontSize="3xl" fontWeight="bold">
+                Review Submissions
+              </Text>
+              {statistics && (
+                <HStack spacing={4}>
+                  <Badge colorScheme="brand" fontSize="md">
+                    {statistics.total_submissions} submissions
+                  </Badge>
+                  <Badge colorScheme="green" fontSize="md">
+                    {statistics.blanks_with_selections}/{statistics.total_blanks} completed
+                  </Badge>
                 </HStack>
-              </Tab>
-              <Tab>Submissions</Tab>
-              <Tab>Activity History</Tab>
-            </TabList>
+              )}
+            </VStack>
 
-            <TabPanels>
-              {/* Performance Tab */}
-              <TabPanel>
-                {isLoading ? (
-                  <Center minH="400px">
-                    <VStack spacing={4}>
-                      <Spinner size="xl" color="brand.500" />
-                      <Text>Loading performance data...</Text>
-                    </VStack>
-                  </Center>
-                ) : (
-                  <LibberPerformance
-                    activities={activities}
-                    showDetails={true}
+            <Button leftIcon={<FiArrowLeft />} onClick={() => navigate(-1)}>
+              Back
+            </Button>
+          </HStack>
+
+          {/* Progress */}
+          {statistics && (
+            <Box>
+              <HStack justify="space-between" mb={2}>
+                <Text fontSize="sm">Completion Progress</Text>
+                <Text fontSize="sm" fontWeight="bold">
+                  {Math.round(statistics.completion_percentage)}%
+                </Text>
+              </HStack>
+              <Progress
+                value={statistics.completion_percentage}
+                colorScheme="green"
+                borderRadius="full"
+                size="lg"
+              />
+            </Box>
+          )}
+
+          {/* Blank Selector */}
+          <Select
+            value={selectedBlankIndex}
+            onChange={(e) => {
+              setSelectedBlankIndex(Number(e.target.value));
+              clearSubmissionSelection();
+            }}
+          >
+            {currentMadLib.blanks.map((blank, index) => (
+              <option key={blank.blank_id} value={index}>
+                Blank #{blank.position} - {blank.blank_type} ({blank.submission_count}{' '}
+                submissions) {blank.has_final_selection && '✓'}
+              </option>
+            ))}
+          </Select>
+
+          {/* Actions */}
+          {selectedSubmissionsList.length > 0 && (
+            <HStack spacing={3}>
+              <Button
+                leftIcon={<FiZap />}
+                colorScheme="brand"
+                onClick={onCompareOpen}
+                isDisabled={selectedSubmissionsList.length < 2 || selectedSubmissionsList.length > 4}
+              >
+                Compare & Combine ({selectedSubmissionsList.length})
+              </Button>
+              <Button variant="outline" onClick={clearSubmissionSelection}>
+                Clear Selection
+              </Button>
+            </HStack>
+          )}
+
+          {/* Submissions Grid */}
+          <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={6}>
+            {currentBlank.submissions.map((submission) => (
+              <SubmissionReview
+                key={submission.id}
+                submission={submission as any}
+                isSelected={selectedSubmissions.has(submission.id)}
+                isFinalSelection={submission.is_final_selection}
+                onSelect={toggleSubmissionSelection}
+                onSelectFinal={handleSelectFinal}
+                onSendFeedback={(id) => {
+                  setFeedbackSubmissionId(id);
+                  onFeedbackOpen();
+                }}
+              />
+            ))}
+          </SimpleGrid>
+
+          {/* Compare Modal */}
+          <Modal isOpen={isCompareOpen} onClose={onCompareClose} size="6xl">
+            <ModalOverlay />
+            <ModalContent>
+              <ModalHeader>Compare Submissions</ModalHeader>
+              <ModalCloseButton />
+              <ModalBody pb={6}>
+                <SubmissionComparison
+                  submissions={selectedSubmissionsList as any}
+                  onCombine={handleCombine}
+                />
+              </ModalBody>
+            </ModalContent>
+          </Modal>
+
+          {/* Feedback Modal */}
+          <Modal isOpen={isFeedbackOpen} onClose={onFeedbackClose} size="xl">
+            <ModalOverlay />
+            <ModalContent>
+              <ModalHeader>Send Feedback</ModalHeader>
+              <ModalCloseButton />
+              <ModalBody pb={6}>
+                {feedbackSubmissionId && (
+                  <FeedbackForm
+                    submissionId={feedbackSubmissionId}
+                    libberName={
+                      currentBlank.submissions.find((s) => s.id === feedbackSubmissionId)
+                        ?.libber_name || ''
+                    }
+                    word={
+                      currentBlank.submissions.find((s) => s.id === feedbackSubmissionId)
+                        ?.word || ''
+                    }
+                    onSubmit={handleSendFeedback}
+                    onCancel={onFeedbackClose}
                   />
                 )}
-              </TabPanel>
-
-              {/* Submissions Tab */}
-              <TabPanel>
-                <Box
-                  p={8}
-                  bg="white"
-                  borderRadius="lg"
-                  border="1px solid"
-                  borderColor="gray.200"
-                  textAlign="center"
-                >
-                  <Text fontSize="lg" color="gray.600">
-                    Submission review interface coming soon
-                  </Text>
-                  <Text fontSize="sm" color="gray.500" mt={2}>
-                    This will show word submissions pending approval
-                  </Text>
-                </Box>
-              </TabPanel>
-
-              {/* Activity History Tab */}
-              <TabPanel>
-                <Box
-                  p={8}
-                  bg="white"
-                  borderRadius="lg"
-                  border="1px solid"
-                  borderColor="gray.200"
-                >
-                  {activities.length > 0 ? (
-                    <VStack spacing={3} align="stretch">
-                      <Text fontWeight="semibold" mb={2}>
-                        Recent Activities ({activities.length})
-                      </Text>
-                      {activities.map((activity) => (
-                        <Box
-                          key={activity.id}
-                          p={4}
-                          bg="gray.50"
-                          borderRadius="md"
-                          border="1px solid"
-                          borderColor="gray.200"
-                        >
-                          <HStack justify="space-between">
-                            <VStack align="start" spacing={1}>
-                              <Text fontSize="sm" fontWeight="medium">
-                                {activity.activityType} - {activity.blankType}
-                              </Text>
-                              <Text fontSize="xs" color="gray.600">
-                                {new Date(activity.startedAt).toLocaleString()}
-                              </Text>
-                            </VStack>
-                            <Badge
-                              colorScheme={
-                                activity.completionStatus === 'completed'
-                                  ? 'green'
-                                  : 'gray'
-                              }
-                            >
-                              {activity.completionStatus}
-                            </Badge>
-                          </HStack>
-                        </Box>
-                      ))}
-                    </VStack>
-                  ) : (
-                    <Center minH="200px">
-                      <Text color="gray.600">No activity history available</Text>
-                    </Center>
-                  )}
-                </Box>
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
-        ) : (
-          <Box
-            p={12}
-            bg="white"
-            borderRadius="lg"
-            border="1px solid"
-            borderColor="gray.200"
-            textAlign="center"
-          >
-            <Text fontSize="lg" color="gray.600" mb={4}>
-              Select a Libber to view their performance and submissions
-            </Text>
-            <Text fontSize="sm" color="gray.500">
-              Use the dropdown above to choose a Libber
-            </Text>
-          </Box>
-        )}
-      </VStack>
+              </ModalBody>
+            </ModalContent>
+          </Modal>
+        </VStack>
+      </Container>
     </Box>
   );
 };
 
-export default ReviewSubmissions;
+export default ReviewSubmissionsPage;

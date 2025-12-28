@@ -78,7 +78,7 @@ class Video(Base, UUIDMixin, TimestampMixin):
 
     # Relationships
     word_submission: Mapped["WordSubmission"] = relationship(
-        "WordSubmission", back_populates="videos"
+        "WordSubmission", back_populates="videos", foreign_keys=[word_submission_id]
     )
     libber: Mapped["User"] = relationship("User", back_populates="videos")
     session: Mapped["LearningSession"] = relationship(

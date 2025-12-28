@@ -165,3 +165,40 @@ class NotificationChannel(str, enum.Enum):
     PUSH = "push"
     IN_APP = "in_app"
     EMAIL = "email"
+
+
+class RelatedEntityType(str, enum.Enum):
+    """Related entity types for notifications."""
+
+    MAD_LIB = "mad_lib"
+    VIDEO = "video"
+    STORY_BOOK = "story_book"
+    FEEDBACK_MESSAGE = "feedback_message"
+    LEARNING_SESSION = "learning_session"
+
+
+class AssetType(str, enum.Enum):
+    """Story book asset types."""
+
+    VIDEO = "video"
+    IMAGE = "image"
+    AUDIO = "audio"
+
+
+class NarrationType(str, enum.Enum):
+    """Story book narration types."""
+
+    NONE = "none"
+    RECORDED = "recorded"  # Uncle Mat records their own voice
+    TTS = "tts"  # Text-to-speech generated
+    HYBRID = "hybrid"  # Mix of recorded and TTS
+
+
+class StoryBookStatus(str, enum.Enum):
+    """Story book status lifecycle."""
+
+    DRAFT = "draft"
+    ASSEMBLING = "assembling"  # Background task is assembling
+    ASSEMBLED = "assembled"  # Assembly complete, ready for review
+    PUBLISHED = "published"  # Published and available to Libbers
+    ARCHIVED = "archived"

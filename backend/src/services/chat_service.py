@@ -1,12 +1,12 @@
 """Chat session management service for story creation."""
 import logging
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Any, Optional
 from uuid import UUID, uuid4
 
-from anthropic.types import MessageParam
-
 logger = logging.getLogger(__name__)
+
+MessageParam = dict[str, Any]
 
 
 # In-memory chat session storage (in production, use Redis)

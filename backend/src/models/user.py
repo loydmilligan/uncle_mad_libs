@@ -20,7 +20,11 @@ class User(Base, UUIDMixin, TimestampMixin):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
 
     # Profile
-    role: Mapped[UserRole] = mapped_column(Enum(UserRole), nullable=False, index=True)
+    role: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        index=True
+    )
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     avatar_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     age: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # For Libbers
@@ -52,19 +56,24 @@ class User(Base, UUIDMixin, TimestampMixin):
     videos: Mapped[list["Video"]] = relationship(
         "Video", back_populates="libber"
     )
-    sent_feedback: Mapped[list["FeedbackMessage"]] = relationship(
+    feedback_sent: Mapped[list["FeedbackMessage"]] = relationship(
         "FeedbackMessage",
         back_populates="uncle_mat",
         foreign_keys="FeedbackMessage.uncle_mat_id",
     )
-    received_feedback: Mapped[list["FeedbackMessage"]] = relationship(
+    feedback_received: Mapped[list["FeedbackMessage"]] = relationship(
         "FeedbackMessage",
         back_populates="libber",
         foreign_keys="FeedbackMessage.libber_id",
     )
-    notifications: Mapped[list["Notification"]] = relationship(
-        "Notification", back_populates="user"
+    storybooks_created: Mapped[list["StoryBook"]] = relationship(
+        "StoryBook",
+        back_populates="uncle_mat",
+        foreign_keys="StoryBook.uncle_mat_id",
     )
+    # notifications: Mapped[list["Notification"]] = relationship(
+    #     "Notification", back_populates="user"
+    # )
     stories: Mapped[list["Story"]] = relationship(
         "Story", back_populates="creator"
     )

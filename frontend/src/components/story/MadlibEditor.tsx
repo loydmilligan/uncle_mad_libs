@@ -59,7 +59,7 @@ export const MadlibEditor: React.FC<MadlibEditorProps> = ({
     try {
       // Convert selected blanks to the format expected by the API
       const blanksData = selectedBlanks.map((blank) => ({
-        position: blank.position,
+        position_in_story: blank.position,
         original_word: blank.original_word,
         blank_type: blank.blank_type,
         reference_word: blank.reference_word,
@@ -202,8 +202,10 @@ export const MadlibEditor: React.FC<MadlibEditorProps> = ({
               onClick={onSubmitSuccess}
               isDisabled={isSaving}
               flex={1}
+              minW="200px"
+              whiteSpace="nowrap"
             >
-              Save & Submit to Libbers
+              Submit to Libbers
             </Button>
           )}
         </HStack>

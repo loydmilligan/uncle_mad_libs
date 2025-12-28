@@ -23,7 +23,7 @@ import { StoryElementsForm } from '../../components/story/StoryElementsForm';
 import { StoryPreview } from '../../components/story/StoryPreview';
 
 export const EditStory: React.FC = () => {
-  const { storyId } = useParams<{ storyId: string }>();
+  const { id: storyId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const toast = useToast();
 

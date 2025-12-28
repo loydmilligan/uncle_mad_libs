@@ -1,14 +1,19 @@
 """Story model for Uncle Mad Libs."""
 from datetime import datetime
-from typing import Optional
-from uuid import UUID, uuid4
+from typing import TYPE_CHECKING, Optional
+from uuid import UUID
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, func
+from sqlalchemy import DateTime, Enum, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, TimestampMixin, UUIDMixin
 from .enums import StoryStatus, StoryType
+
+if TYPE_CHECKING:
+    from .group import Group
+    from .madlib import MadLib
+    from .user import User
 
 
 class Story(Base, UUIDMixin, TimestampMixin):
@@ -17,8 +22,8 @@ class Story(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "stories"
 
     # Foreign keys
-    group_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("groups.id"), nullable=False, index=True
+    group_id: Mapped[Optional[UUID]] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("groups.id"), nullable=True, index=True
     )
     created_by: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
@@ -27,7 +32,7 @@ class Story(Base, UUIDMixin, TimestampMixin):
     # Story content
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     story_type: Mapped[StoryType] = mapped_column(
-        Enum(StoryType), nullable=False, index=True
+        Enum(StoryType, values_callable=lambda x: [e.value for e in x]), nullable=False, index=True
     )
     story_text: Mapped[str] = mapped_column(Text, nullable=False)
 
@@ -45,7 +50,7 @@ class Story(Base, UUIDMixin, TimestampMixin):
 
     # Status and timestamps
     status: Mapped[StoryStatus] = mapped_column(
-        Enum(StoryStatus),
+        Enum(StoryStatus, values_callable=lambda x: [e.value for e in x]),
         nullable=False,
         default=StoryStatus.DRAFT,
         index=True,
@@ -54,8 +59,17 @@ class Story(Base, UUIDMixin, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
 
+    # Activation timestamp - when Libbers first engaged with this story
+    activated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Relationships
-    group: Mapped["Group"] = relationship("Group", back_populates="stories")
+    group: Mapped[Optional["Group"]] = relationship(
+        "Group",
+        back_populates="stories",
+        foreign_keys=[group_id],
+    )
     creator: Mapped["User"] = relationship("User", back_populates="stories")
     madlib: Mapped[Optional["MadLib"]] = relationship(
         "MadLib", back_populates="story", uselist=False
@@ -63,6 +77,31 @@ class Story(Base, UUIDMixin, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<Story(id={self.id}, title='{self.title}', type={self.story_type}, status={self.status})>"
+
+    @property
+    def is_active(self) -> bool:
+        """Check if this story is the active story for its group."""
+        if not self.group_id or not self.group:
+            return False
+        return self.group.active_story_id == self.id
+
+    def activate(self) -> None:
+        """Mark this story as activated (first Libber engagement)."""
+        if self.activated_at is None:
+            self.activated_at = datetime.utcnow()
+
+    def can_libber_interact(self) -> bool:
+        """Check if Libbers can fill blanks for this story."""
+        # Must be active and in a state where blanks can be filled
+        return self.is_active and self.status in (
+            StoryStatus.MADLIBIZED,
+            StoryStatus.COMPLETED,  # Allow interaction even after completion for current active
+        )
+
+    def can_libber_view(self) -> bool:
+        """Check if Libbers can view this story (read-only for non-active)."""
+        # Can view if madlibized or completed, regardless of active state
+        return self.status in (StoryStatus.MADLIBIZED, StoryStatus.COMPLETED)
 
     def finalize(self) -> None:
         """Mark story as finalized."""

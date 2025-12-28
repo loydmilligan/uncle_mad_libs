@@ -5,8 +5,28 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../store/authStore';
 
-// API base URL from environment or default
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// API base URL from environment or dynamically determined
+const getApiBaseUrl = (): string => {
+  // First check environment variable
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL;
+  }
+
+  // For Cloudflare tunnel or production, use the API subdomain
+  if (window.location.hostname === 'uncle.mattmariani.com') {
+    return 'https://uncle-api.mattmariani.com';
+  }
+
+  // For local network access, use the same host but backend port
+  if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    return `http://${window.location.hostname}:8000`;
+  }
+
+  // Default to localhost
+  return 'http://localhost:8000';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 /**
  * Create axios instance with default configuration

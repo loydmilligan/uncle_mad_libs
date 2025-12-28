@@ -270,6 +270,86 @@ def retry_failed_video_generation(self, video_id: str):
 
 
 @celery_app.task(
+    bind=True,
+    base=VideoTask,
+    name="uncle_mad_libs.workers.video_tasks.generate_video_for_custom_word",
+    max_retries=3,
+    time_limit=600,  # 10 minute time limit
+)
+def generate_video_for_custom_word(self, video_id: str):
+    """
+    Generate AI video for Uncle Mat's custom word.
+
+    This task is similar to generate_video_for_submission but handles
+    custom words created by Uncle Mat (not from Libber submissions).
+
+    Args:
+        video_id: UUID of the Video record (as string)
+
+    Returns:
+        dict with generation result
+
+    Raises:
+        Exception: If generation fails after max retries
+    """
+    video_uuid = UUID(video_id)
+
+    try:
+        logger.info(f"Starting custom word video generation task for video {video_id}")
+
+        # Check if video exists and is pending
+        video = self.video_service.get_video(self.session, video_uuid)
+        if not video:
+            raise ValueError(f"Video {video_id} not found")
+
+        if video.status != VideoGenerationStatus.PENDING:
+            logger.warning(
+                f"Video {video_id} is {video.status}, expected PENDING. Skipping."
+            )
+            return {"status": "skipped", "reason": f"Video is {video.status}"}
+
+        # Start video generation
+        import asyncio
+
+        video = asyncio.run(
+            self.video_service.start_video_generation(self.session, video_uuid)
+        )
+
+        logger.info(
+            f"Custom word video generation started for {video_id}, Runway task: {video.runway_task_id}"
+        )
+
+        # Queue status polling task (reuses same polling task)
+        poll_video_generation_status.apply_async(
+            args=[video_id],
+            countdown=30,  # Poll after 30 seconds
+        )
+
+        return {
+            "status": "started",
+            "video_id": video_id,
+            "runway_task_id": video.runway_task_id,
+        }
+
+    except Exception as exc:
+        logger.error(
+            f"Error in custom word video generation task for {video_id}: {exc}", exc_info=True
+        )
+
+        # Mark video as failed in database
+        try:
+            video = self.video_service.get_video(self.session, video_uuid)
+            if video and video.status == VideoGenerationStatus.PROCESSING:
+                video.mark_failed(f"Task error: {str(exc)}")
+                self.session.commit()
+        except Exception as db_exc:
+            logger.error(f"Failed to mark video as failed: {db_exc}")
+
+        # Retry task
+        raise self.retry(exc=exc, countdown=60)
+
+
+@celery_app.task(
     name="uncle_mad_libs.workers.video_tasks.send_video_ready_notification",
     max_retries=3,
 )

@@ -38,7 +38,12 @@ export const madlibApi = {
    * Create a mad lib
    */
   createMadLib: async (data: MadLibCreateRequest): Promise<MadLib> => {
-    return api.post<MadLib>('/madlibs', data);
+    // Transform camelCase to snake_case for backend API
+    const payload = {
+      story_id: data.storyId,
+      group_id: data.groupId,
+    };
+    return api.post<MadLib>('/madlibs', payload);
   },
 
   /**
@@ -203,6 +208,21 @@ export const useMadLibs = (filters: MadLibFilters = {}) => {
   return useQuery({
     queryKey: [...queryKeys.madLibs.all, filters],
     queryFn: () => madlibApi.listMadLibs(filters),
+    staleTime: 30 * 1000, // 30 seconds
+  });
+};
+
+/**
+ * Hook to get the most recent mad lib for the timeline display
+ * Returns the most recently created/updated mad lib
+ */
+export const useMostRecentMadLib = () => {
+  return useQuery({
+    queryKey: [...queryKeys.madLibs.all, 'most-recent'],
+    queryFn: async () => {
+      const response = await madlibApi.listMadLibs({ perPage: 1 });
+      return response.items?.[0] || null;
+    },
     staleTime: 30 * 1000, // 30 seconds
   });
 };

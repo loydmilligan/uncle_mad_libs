@@ -60,7 +60,7 @@ async def get_next_session(
         HTTPException: If user is not a Libber
     """
     # Verify user is a Libber
-    if current_user.role != UserRole.LIBBER:
+    if current_user.role != UserRole.LIBBER.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Libbers can access learning sessions",
@@ -108,7 +108,7 @@ async def get_session_details(
 
     # Verify access - session must belong to current user (if Libber)
     # or any session (if Uncle Mat)
-    if current_user.role == UserRole.LIBBER:
+    if current_user.role == UserRole.LIBBER.value:
         session = SessionService.get_session(db, session_id)
         if not session or session.libber_id != current_user.id:
             raise HTTPException(
@@ -147,7 +147,7 @@ async def get_session_activities(
         )
 
     # Verify access
-    if current_user.role == UserRole.LIBBER and session.libber_id != current_user.id:
+    if current_user.role == UserRole.LIBBER.value and session.libber_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied to this session",
@@ -160,8 +160,8 @@ async def get_session_activities(
         items=[
             {
                 "id": a.id,
-                "activity_type": a.activity_type.value,
-                "blank_type": a.blank_type.value,
+                "activity_type": getattr(a.activity_type, "value", a.activity_type),
+                "blank_type": getattr(a.blank_type, "value", a.blank_type),
                 "completion_status": a.completion_status,
                 "started_at": a.started_at,
                 "completed_at": a.completed_at,
@@ -198,7 +198,7 @@ async def submit_word_text(
         HTTPException: If validation fails or session not found
     """
     # Verify user is a Libber
-    if current_user.role != UserRole.LIBBER:
+    if current_user.role != UserRole.LIBBER.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Libbers can submit words",
@@ -283,7 +283,7 @@ async def submit_word_voice(
         HTTPException: If validation fails or transcription fails
     """
     # Verify user is a Libber
-    if current_user.role != UserRole.LIBBER:
+    if current_user.role != UserRole.LIBBER.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Libbers can submit words",
@@ -372,7 +372,7 @@ async def complete_session(
         HTTPException: If session not ready or not found
     """
     # Verify user is a Libber
-    if current_user.role != UserRole.LIBBER:
+    if current_user.role != UserRole.LIBBER.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Libbers can complete sessions",
@@ -455,7 +455,7 @@ async def get_libber_activities(
         HTTPException: If access denied
     """
     # Verify access - must be the Libber themselves or Uncle Mat
-    if current_user.role == UserRole.LIBBER and current_user.id != libber_id:
+    if current_user.role == UserRole.LIBBER.value and current_user.id != libber_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied to this Libber's activities",
@@ -529,7 +529,7 @@ async def get_session_performance(
         )
 
     # Verify access
-    if current_user.role == UserRole.LIBBER and session.libber_id != current_user.id:
+    if current_user.role == UserRole.LIBBER.value and session.libber_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied to this session",

@@ -23,11 +23,21 @@ def register_error_handlers(app: FastAPI) -> None:
             f"HTTP exception: {exc.status_code} - {exc.detail}",
             extra={"path": request.url.path, "method": request.method},
         )
+
+        # Handle dict detail (e.g., {'message': '...', 'errors': [...]})
+        if isinstance(exc.detail, dict):
+            message = exc.detail.get("message", str(exc.detail))
+            details = exc.detail.get("errors")
+        else:
+            message = str(exc.detail)
+            details = None
+
         return JSONResponse(
             status_code=exc.status_code,
             content=ErrorResponse(
                 code=f"HTTP_{exc.status_code}",
-                message=exc.detail,
+                message=message,
+                details=details,
             ).model_dump(),
         )
 

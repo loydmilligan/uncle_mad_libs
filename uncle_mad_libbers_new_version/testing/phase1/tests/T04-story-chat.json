@@ -1,0 +1,40 @@
+{
+  "id": "T04",
+  "title": "Story Chat & Finalization Flow",
+  "phase": "Phase 1 – Auth, Groups, Story Chat",
+  "category": "Story Creation",
+  "objective": "Validate that an Uncle Mat can start a chat session, converse with the AI, auto-save drafts, and finalize the story so it is ready for metadata parsing.",
+  "prerequisites": [
+    "Uncle Mat + Libber in same group (tests T01–T03 complete).",
+    "OpenRouter settings configured.",
+    "Sample prompt ideas for testing (e.g., “Create a tale about two siblings who befriend a river dragon”)."
+  ],
+  "automation_hooks": {
+    "backend": "pytest backend/tests/stories/",
+    "frontend": "npm run test -- story"
+  },
+  "steps": [
+    {
+      "description": "As Uncle Mat, open the Story workspace and click “Start New Story”.",
+      "expected": "AI chat tab appears with empty history and story metadata sidebar."
+    },
+    {
+      "description": "Send an initial story concept message.",
+      "expected": "Request hits backend, OpenRouter responds, assistant message renders, and auto-save logs entry (check backend logs)."
+    },
+    {
+      "description": "Continue conversation until satisfied; verify draft auto-saves by refreshing mid-chat.",
+      "expected": "After refresh, chat history and story text restore from saved draft."
+    },
+    {
+      "description": "Click “Finalize Story”.",
+      "expected": "Story moves to finalized state, metadata generation button becomes enabled for next phase, entry appears in drafts/final list."
+    }
+  ],
+  "results": {
+    "status": "pending",
+    "tester": "",
+    "run_at": "",
+    "notes": ""
+  }
+}

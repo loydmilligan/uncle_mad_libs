@@ -56,7 +56,7 @@ async def get_video_details(
         )
 
     # Verify access - must be the Libber or Uncle Mat
-    if current_user.role == UserRole.LIBBER and video.libber_id != current_user.id:
+    if current_user.role == UserRole.LIBBER.value and video.libber_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied to this video",
@@ -122,7 +122,7 @@ async def get_video_status(
         )
 
     # Verify access
-    if current_user.role == UserRole.LIBBER and video.libber_id != current_user.id:
+    if current_user.role == UserRole.LIBBER.value and video.libber_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied to this video",
@@ -191,7 +191,7 @@ async def get_libber_videos(
         HTTPException: If user is not a Libber
     """
     # Verify user is a Libber
-    if current_user.role != UserRole.LIBBER:
+    if current_user.role != UserRole.LIBBER.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only Libbers can access this endpoint",
@@ -255,7 +255,7 @@ async def retry_failed_video(
         )
 
     # Verify access - must be the Libber or Uncle Mat
-    if current_user.role == UserRole.LIBBER and video.libber_id != current_user.id:
+    if current_user.role == UserRole.LIBBER.value and video.libber_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied to this video",

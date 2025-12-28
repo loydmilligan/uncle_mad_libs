@@ -171,6 +171,59 @@ Duration: 5 seconds of continuous, looping animation."""
         return durations.get(blank_type, 5)
 
     @classmethod
+    def generate_prompt_for_custom_word(
+        cls,
+        db: Session,
+        word: str,
+        blank: Blank,
+    ) -> str:
+        """
+        Generate a creative video prompt for Uncle Mat custom words.
+
+        This is used when Uncle Mat creates a custom word (e.g., by combining
+        Libber submissions or typing their own word).
+
+        Args:
+            db: Database session
+            word: The custom word to create a video for
+            blank: The blank this word fills
+
+        Returns:
+            Detailed video generation prompt
+
+        Raises:
+            ValueError: If required data is missing
+        """
+        blank_type = blank.blank_type
+
+        # Get the base scene template
+        scene_template = cls.SCENE_TEMPLATES.get(
+            blank_type,
+            "Show '{word}' in a fun, colorful cartoon scene that helps children understand the word.",
+        )
+
+        # Format the scene with the actual word
+        scene_description = scene_template.format(word=word)
+
+        # Build the complete prompt
+        style = cls.CARTOON_STYLES["simple"]  # Use simple style for consistency
+
+        prompt = f"""{style}. {scene_description}
+
+Environment: Bright, cheerful colors with soft lighting. Clean, uncluttered background.
+Characters: If people/animals appear, they should be friendly, expressive, and age-appropriate (5-10 years old audience).
+Animation: Smooth, clear movements that emphasize the word's meaning.
+Mood: Joyful, educational, and engaging for young children.
+Camera: Medium shot focusing on the main subject.
+Duration: 5 seconds of continuous, looping animation."""
+
+        logger.info(
+            f"Generated video prompt for custom word '{word}' (type: {blank_type}): {len(prompt)} chars"
+        )
+
+        return prompt
+
+    @classmethod
     def validate_prompt(cls, prompt: str) -> bool:
         """
         Validate that a prompt is suitable for video generation.

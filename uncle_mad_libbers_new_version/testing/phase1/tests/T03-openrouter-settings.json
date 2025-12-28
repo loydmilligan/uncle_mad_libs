@@ -1,0 +1,40 @@
+{
+  "id": "T03",
+  "title": "OpenRouter Settings & Model Selection",
+  "phase": "Phase 1 – Auth, Groups, Story Chat",
+  "category": "Settings / Integrations",
+  "objective": "Confirm that an Uncle Mat can store an encrypted OpenRouter API key, choose models per interaction type, and that the backend uses those settings for chat calls.",
+  "prerequisites": [
+    "Uncle Mat account with an existing group (from T02).",
+    "Valid OpenRouter API key (real or sandbox).",
+    "Backend logs visible (terminal window) to confirm model usage."
+  ],
+  "automation_hooks": {
+    "backend": "pytest backend/tests/settings/",
+    "frontend": "npm run test -- settings"
+  },
+  "steps": [
+    {
+      "description": "Navigate to the “Settings” page as the Uncle Mat and locate the OpenRouter configuration form.",
+      "expected": "Inputs for API key and dropdowns for each interaction type (story_chat, metadata_parser, etc.)."
+    },
+    {
+      "description": "Enter the API key, select models for each dropdown, and save.",
+      "expected": "Save succeeds; confirmation toast appears; backend logs encrypted storage event (without revealing key)."
+    },
+    {
+      "description": "Trigger a quick test call (e.g., click “Test Connection” or send a short chat message).",
+      "expected": "Backend request to OpenRouter uses the selected model (confirm via logs or request inspector)."
+    },
+    {
+      "description": "Refresh the page.",
+      "expected": "Dropdowns show previously selected models; API key field indicates it is stored (without re-displaying raw key)."
+    }
+  ],
+  "results": {
+    "status": "pending",
+    "tester": "",
+    "run_at": "",
+    "notes": ""
+  }
+}

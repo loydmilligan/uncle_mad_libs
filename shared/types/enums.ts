@@ -134,25 +134,31 @@ export enum ModerationFlagType {
  * Notification type
  */
 export enum NotificationType {
-  NEW_STORY = 'new_story',
-  NEW_MADLIB = 'new_madlib',
-  SESSION_COMPLETE = 'session_complete',
+  NEW_BLANKS = 'new_blanks',
   VIDEO_READY = 'video_ready',
-  STORYBOOK_READY = 'storybook_ready',
-  GROUP_INVITE = 'group_invite',
-  MEMBER_JOINED = 'member_joined',
-  SUBMISSION_APPROVED = 'submission_approved',
-  SUBMISSION_REJECTED = 'submission_rejected',
+  STORY_COMPLETE = 'story_complete',
+  FEEDBACK_RECEIVED = 'feedback_received',
+  SESSION_REMINDER = 'session_reminder',
 }
 
 /**
- * Notification priority
+ * Notification channel
  */
-export enum NotificationPriority {
-  LOW = 'low',
-  MEDIUM = 'medium',
-  HIGH = 'high',
-  URGENT = 'urgent',
+export enum NotificationChannel {
+  PUSH = 'push',
+  EMAIL = 'email',
+  IN_APP = 'in_app',
+}
+
+/**
+ * Related entity type for notifications
+ */
+export enum RelatedEntityType {
+  MAD_LIB = 'mad_lib',
+  VIDEO = 'video',
+  STORY_BOOK = 'story_book',
+  FEEDBACK_MESSAGE = 'feedback_message',
+  LEARNING_SESSION = 'learning_session',
 }
 
 /**
@@ -292,7 +298,7 @@ export const UserRoleLabels: Record<UserRole, string> = {
 
 export const StoryStatusLabels: Record<StoryStatus, string> = {
   [StoryStatus.DRAFT]: 'Draft',
-  [StoryStatus.MADLIBIZED]: 'Mad Libized',
-  [StoryStatus.PUBLISHED]: 'Published',
-  [StoryStatus.ARCHIVED]: 'Archived',
+  [StoryStatus.FINALIZED]: 'Ready to Madlibize',
+  [StoryStatus.MADLIBIZED]: 'Madlibized',
+  [StoryStatus.COMPLETED]: 'Completed',
 };

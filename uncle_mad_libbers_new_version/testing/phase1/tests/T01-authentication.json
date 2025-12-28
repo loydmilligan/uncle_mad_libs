@@ -1,0 +1,40 @@
+{
+  "id": "T01",
+  "title": "Authentication & Registration Flow",
+  "phase": "Phase 1 – Auth, Groups, Story Chat",
+  "category": "Authentication",
+  "objective": "Ensure a new user can register, log in, receive tokens, and reach the authenticated dashboard without manual database changes.",
+  "prerequisites": [
+    "Backend server running locally (`poetry run uvicorn src.main:app --reload`).",
+    "Frontend dev server running locally (`npm run dev`).",
+    "Fresh browser profile via MCP Browser (no cached tokens)."
+  ],
+  "automation_hooks": {
+    "backend": "pytest backend/tests/auth/",
+    "frontend": "npm run test -- auth"
+  },
+  "steps": [
+    {
+      "description": "In MCP Browser, open the frontend URL (default http://localhost:3000) and click “Register”.",
+      "expected": "Registration form loads with email/password/role fields."
+    },
+    {
+      "description": "Submit valid email, strong password, and select the UNCLE_MAT role.",
+      "expected": "Backend call succeeds (201), UI shows confirmation or auto-logs in."
+    },
+    {
+      "description": "Log out (if auto-login happened) and log back in with the same credentials.",
+      "expected": "Successful login, dashboard visible, network tab shows stored access + refresh tokens."
+    },
+    {
+      "description": "Refresh the page.",
+      "expected": "Session persists via refresh token; user remains authenticated."
+    }
+  ],
+  "results": {
+    "status": "pending",
+    "tester": "",
+    "run_at": "",
+    "notes": ""
+  }
+}

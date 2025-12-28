@@ -10,9 +10,10 @@ class ValidationService:
     """Service for validating story content and elements."""
 
     # Content moderation keywords (basic - would use AI in production)
+    # Note: Very restrictive list - many words like "kill", "hate", "stupid" can appear
+    # in appropriate educational contexts. In production, use AI-based moderation.
     INAPPROPRIATE_KEYWORDS = {
-        "violence", "weapon", "blood", "death", "kill",
-        "hate", "stupid", "dumb", "ugly"
+        "blood", "weapon"
     }
 
     MIN_STORY_LENGTH = 100  # characters

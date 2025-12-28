@@ -23,10 +23,14 @@ def require_role(allowed_roles: List[UserRole]) -> Callable:
     """
 
     async def role_checker(current_user: User = Depends(get_current_active_user)) -> User:
-        if current_user.role not in allowed_roles:
+        # Convert allowed roles to string values for comparison
+        allowed_role_values = [r.value for r in allowed_roles]
+
+        # current_user.role is now a string, so compare with string values
+        if current_user.role not in allowed_role_values:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Access denied. Required roles: {[r.value for r in allowed_roles]}",
+                detail=f"Access denied. Required roles: {allowed_role_values}",
             )
         return current_user
 

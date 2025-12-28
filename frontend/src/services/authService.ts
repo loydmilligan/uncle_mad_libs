@@ -104,11 +104,20 @@ export const useLogin = () => {
       setLoading(true);
     },
     onSuccess: async (response) => {
-      // Fetch full user data
+      // Set token FIRST so axios interceptor can use it for subsequent requests
+      const tempUser: User = {
+        id: response.user_id,
+        email: '', // Will be filled in from getCurrentUser
+        displayName: '',
+        role: response.role,
+      };
+      setAuth(tempUser, response.access_token);
+
+      // Now fetch full user data (with Authorization header)
       const userResponse = await authApi.getCurrentUser();
       const user = transformUserResponse(userResponse);
 
-      // Update auth store
+      // Update with complete user data
       setAuth(user, response.access_token);
 
       // Invalidate queries
@@ -134,11 +143,20 @@ export const useRegister = () => {
       setLoading(true);
     },
     onSuccess: async (response) => {
-      // Fetch full user data
+      // Set token FIRST so axios interceptor can use it for subsequent requests
+      const tempUser: User = {
+        id: response.user_id,
+        email: '', // Will be filled in from getCurrentUser
+        displayName: '',
+        role: response.role,
+      };
+      setAuth(tempUser, response.access_token);
+
+      // Now fetch full user data (with Authorization header)
       const userResponse = await authApi.getCurrentUser();
       const user = transformUserResponse(userResponse);
 
-      // Update auth store
+      // Update with complete user data
       setAuth(user, response.access_token);
 
       // Invalidate queries

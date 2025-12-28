@@ -58,7 +58,7 @@ class SessionService:
         if not libber:
             raise ValueError(f"Libber {libber_id} not found")
 
-        if libber.role != UserRole.LIBBER:
+        if libber.role != UserRole.LIBBER.value:
             raise ValueError(f"User {libber_id} must be a Libber, got {libber.role}")
 
         # Validate exactly 3 blanks

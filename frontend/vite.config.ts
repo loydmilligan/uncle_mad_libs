@@ -12,7 +12,10 @@ export default defineConfig({
     }
   },
   server: {
+    host: '0.0.0.0',
     port: 3000,
+    strictPort: true,
+    allowedHosts: ['uncle.mattmariani.com', 'localhost', '192.168.4.217'],
     proxy: {
       '/api': {
         target: 'http://localhost:8000',

@@ -27,7 +27,7 @@ from ...services.notification_service import notification_service
 from ...services.story_service import story_service
 from ...models.group_invitation import GroupInvitation
 from ...models.enums import NotificationType, NotificationChannel
-from ...schemas.story import StoryResponse, ActiveStoryResponse
+from ...schemas.story import StoryResponse, ActiveStoryResponse, SetActiveStoryRequest
 
 router = APIRouter(prefix="/groups", tags=["groups"])
 
@@ -410,4 +410,80 @@ async def get_active_story(
         return ActiveStoryResponse(
             story=None,
             has_active_story=False,
+        )
+
+
+@router.put("/{group_id}/active-story", response_model=ActiveStoryResponse)
+async def set_active_story(
+    group_id: UUID,
+    request: SetActiveStoryRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """
+    Set the active story for a group.
+
+    When a story is made active, Libbers in the group can interact with it.
+    When switching to a different story, the previous story's state is preserved
+    and will resume from that point if made active again.
+
+    Only Uncle Mats can change the active story.
+
+    Args:
+        group_id: Group ID
+        request: Contains story_id to set as active, or null to clear
+        db: Database session
+        current_user: Current authenticated user
+
+    Returns:
+        Active story response with the newly active story
+
+    Raises:
+        HTTPException: If not authorized or validation fails
+    """
+    # Check if user is an Uncle Mat member of the group
+    if current_user.role.value != 'uncle_mat':
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only Uncle Mats can change the active story",
+        )
+
+    if not group_service.is_member(db, group_id, current_user.id, GroupMemberStatus.ACTIVE):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a member of this group",
+        )
+
+    # Check if group exists
+    group = group_service.get_group(db, group_id)
+    if not group:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Group not found",
+        )
+
+    try:
+        active_story = story_service.set_active_story(
+            db=db,
+            group_id=group_id,
+            story_id=request.story_id,
+            user_id=current_user.id,
+        )
+
+        if active_story:
+            logger.info(f"User {current_user.id} set active story to {active_story.id} for group {group_id}")
+            return ActiveStoryResponse(
+                story=StoryResponse.model_validate(active_story),
+                has_active_story=True,
+            )
+        else:
+            logger.info(f"User {current_user.id} cleared active story for group {group_id}")
+            return ActiveStoryResponse(
+                story=None,
+                has_active_story=False,
+            )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
         )

@@ -211,3 +211,18 @@ export const useMadLibs = (filters: MadLibFilters = {}) => {
     staleTime: 30 * 1000, // 30 seconds
   });
 };
+
+/**
+ * Hook to get the most recent mad lib for the timeline display
+ * Returns the most recently created/updated mad lib
+ */
+export const useMostRecentMadLib = () => {
+  return useQuery({
+    queryKey: [...queryKeys.madLibs.all, 'most-recent'],
+    queryFn: async () => {
+      const response = await madlibApi.listMadLibs({ perPage: 1 });
+      return response.items?.[0] || null;
+    },
+    staleTime: 30 * 1000, // 30 seconds
+  });
+};

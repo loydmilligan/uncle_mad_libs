@@ -38,8 +38,67 @@ import {
   FiHeart,
 } from 'react-icons/fi';
 import { useAuthStore } from '../../store/authStore';
-import { useLibberStats, Video, Storybook } from '../../services/dashboardService';
-import { StoryTimeline, generateDemoSteps, StoryForTimeline } from '../../components/story/StoryTimeline';
+import { useLibberStats, Video, Storybook, useLibberStories } from '../../services/dashboardService';
+import { StoryTimeline, StoryForTimeline, TimelineStep, TimelineStepType, TimelineStepStatus } from '../../components/story/StoryTimeline';
+
+/**
+ * Generate timeline steps based on story status for Libber view
+ */
+function generateLibberTimelineSteps(storyStatus: string): TimelineStep[] {
+  const allSteps: TimelineStepType[] = [
+    'story_created',
+    'madlibized',
+    'blanks_sent',
+    'filling_blanks',
+    'content_generated',
+    'content_viewed',
+    'uncle_review',
+    'storybook_assembly',
+    'published',
+  ];
+
+  const labels: Record<TimelineStepType, string> = {
+    story_created: "Uncle Mat's Turn",
+    madlibized: "Uncle Mat's Turn",
+    blanks_sent: 'Ready!',
+    filling_blanks: 'Your Turn!',
+    content_generated: 'Video Ready',
+    content_viewed: 'Watched',
+    uncle_review: "Uncle Mat's Turn",
+    storybook_assembly: "Uncle Mat's Turn",
+    published: 'Storybook!',
+  };
+
+  // Map story status to timeline step - for Libber, active stories mean filling blanks
+  const statusToStep: Record<string, TimelineStepType> = {
+    'madlibized': 'blanks_sent',
+    'active': 'filling_blanks',
+    'in_progress': 'filling_blanks',
+    'completed': 'content_generated',
+  };
+
+  const currentStep = statusToStep[storyStatus] || 'blanks_sent';
+  const currentIndex = allSteps.indexOf(currentStep);
+
+  return allSteps.map((type, index) => ({
+    id: `step-${index}`,
+    type,
+    label: labels[type],
+    status: (
+      index < currentIndex
+        ? 'complete'
+        : index === currentIndex
+          ? 'in_progress'
+          : 'future'
+    ) as TimelineStepStatus,
+    timestamp:
+      index <= currentIndex
+        ? new Date(Date.now() - (currentIndex - index) * 86400000).toISOString()
+        : undefined,
+    hasNotification: index === currentIndex && type === 'filling_blanks',
+    notificationSeen: false,
+  }));
+}
 
 /**
  * Big action button for primary actions
@@ -243,6 +302,10 @@ const EducationalCard: React.FC<{
  * Empty state educational carousel
  */
 const EducationalCarousel: React.FC = () => {
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+  const [showLeftArrow, setShowLeftArrow] = React.useState(false);
+  const [showRightArrow, setShowRightArrow] = React.useState(true);
+
   const lessons = [
     {
       title: 'Nouns',
@@ -274,24 +337,106 @@ const EducationalCarousel: React.FC = () => {
     },
   ];
 
+  const updateArrows = () => {
+    if (!scrollContainerRef.current) return;
+    const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
+    setShowLeftArrow(scrollLeft > 10);
+    setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 10);
+  };
+
+  const scroll = (direction: 'left' | 'right') => {
+    if (!scrollContainerRef.current) return;
+    const scrollAmount = 300;
+    scrollContainerRef.current.scrollBy({
+      left: direction === 'left' ? -scrollAmount : scrollAmount,
+      behavior: 'smooth',
+    });
+  };
+
+  React.useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (container) {
+      container.addEventListener('scroll', updateArrows);
+      updateArrows();
+    }
+    return () => container?.removeEventListener('scroll', updateArrows);
+  }, []);
+
   return (
-    <HStack
-      spacing={4}
-      overflowX="auto"
-      pb={4}
-      px={1}
-      css={{
-        '&::-webkit-scrollbar': { height: '6px' },
-        '&::-webkit-scrollbar-thumb': {
-          backgroundColor: 'rgba(0,0,0,0.2)',
-          borderRadius: '6px',
-        },
-      }}
-    >
-      {lessons.map((lesson) => (
-        <EducationalCard key={lesson.title} {...lesson} />
-      ))}
-    </HStack>
+    <Box position="relative">
+      {/* Left scroll button */}
+      {showLeftArrow && (
+        <Button
+          position="absolute"
+          left="-4"
+          top="50%"
+          transform="translateY(-50%)"
+          zIndex={2}
+          size="sm"
+          borderRadius="full"
+          colorScheme="purple"
+          onClick={() => scroll('left')}
+          boxShadow="md"
+          aria-label="Scroll left"
+        >
+          ←
+        </Button>
+      )}
+
+      {/* Right scroll button */}
+      {showRightArrow && (
+        <Button
+          position="absolute"
+          right="-4"
+          top="50%"
+          transform="translateY(-50%)"
+          zIndex={2}
+          size="sm"
+          borderRadius="full"
+          colorScheme="purple"
+          onClick={() => scroll('right')}
+          boxShadow="md"
+          aria-label="Scroll right"
+        >
+          →
+        </Button>
+      )}
+
+      <Box
+        ref={scrollContainerRef}
+        overflowX="auto"
+        overflowY="hidden"
+        pb={4}
+        mx={4}
+        css={{
+          scrollSnapType: 'x mandatory',
+          scrollPadding: '0 16px',
+          WebkitOverflowScrolling: 'touch',
+          '&::-webkit-scrollbar': {
+            height: '8px',
+          },
+          '&::-webkit-scrollbar-track': {
+            backgroundColor: 'rgba(0,0,0,0.05)',
+            borderRadius: '8px',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            backgroundColor: 'rgba(128,90,213,0.4)',
+            borderRadius: '8px',
+            '&:hover': {
+              backgroundColor: 'rgba(128,90,213,0.6)',
+            },
+          },
+        }}
+      >
+        <HStack spacing={4} w="max-content" pr={4}>
+          {lessons.map((lesson) => (
+            <Box key={lesson.title} flexShrink={0} css={{ scrollSnapAlign: 'start' }}>
+              <EducationalCard {...lesson} />
+            </Box>
+          ))}
+        </HStack>
+      </Box>
+    </Box>
   );
 };
 
@@ -301,16 +446,26 @@ const EducationalCarousel: React.FC = () => {
 export const LibberDashboard: React.FC = () => {
   const { user } = useAuthStore();
   const { data: stats, isLoading } = useLibberStats();
+  const { data: libberStoriesData, isLoading: isStoriesLoading } = useLibberStories();
   const navigate = useNavigate();
 
-  // Demo timeline data (simplified for Libber)
-  const demoStory: StoryForTimeline = {
-    id: 'demo-1',
-    title: "The Dragon's Birthday",
+  // Get the first active story for the timeline
+  const activeStory = React.useMemo(() => {
+    if (!libberStoriesData) return null;
+    // libberStoriesData should have items array with stories
+    const stories = (libberStoriesData as any)?.items || [];
+    const active = stories.find((s: any) => s.isActive || s.canInteract);
+    return active || stories[0] || null;
+  }, [libberStoriesData]);
+
+  // Build timeline story from active story
+  const timelineStory: StoryForTimeline | null = activeStory ? {
+    id: activeStory.id,
+    title: activeStory.title || 'Story',
     totalParts: 1,
     currentPart: 1,
-    steps: generateDemoSteps('filling_blanks'),
-  };
+    steps: generateLibberTimelineSteps(activeStory.status || 'madlibized'),
+  } : null;
 
   const hasSession = stats?.hasAvailableSession;
   const hasContent = (stats?.recentVideos?.length || 0) > 0 || (stats?.recentStorybooks?.length || 0) > 0;
@@ -319,10 +474,10 @@ export const LibberDashboard: React.FC = () => {
     <Box minH="100vh" bg="gray.50">
       {/* Story Timeline (simplified for Libber) */}
       <StoryTimeline
-        story={hasSession ? demoStory : null}
+        story={timelineStory}
         userRole="libber"
         onNodeClick={(step) => console.log('Clicked step:', step)}
-        isLoading={isLoading}
+        isLoading={isLoading || isStoriesLoading}
       />
 
       <Container maxW="container.lg" py={6}>

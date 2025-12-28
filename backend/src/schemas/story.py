@@ -119,6 +119,7 @@ class StoryListItem(BaseModel):
     story_type: StoryType = Field(..., serialization_alias="storyType")
     story_text: str = Field(..., serialization_alias="storyText")
     status: StoryStatus
+    group_id: Optional[UUID] = Field(None, serialization_alias="groupId")
     created_by: UUID = Field(..., serialization_alias="createdBy")
     created_at: datetime = Field(..., serialization_alias="createdAt")
     updated_at: datetime = Field(..., serialization_alias="updatedAt")
@@ -218,3 +219,33 @@ class ActiveStoryResponse(BaseModel):
 
     story: Optional[StoryResponse] = None
     has_active_story: bool = Field(..., serialization_alias="hasActiveStory")
+
+
+class SetActiveStoryRequest(BaseModel):
+    """Request to set the active story for a group."""
+
+    story_id: Optional[UUID] = Field(None, alias="storyId", description="Story ID to set as active, or null to clear")
+
+    model_config = {"populate_by_name": True}
+
+
+# Regeneration request schemas
+class RegenerateStoryRequest(BaseModel):
+    """Request to regenerate story with updated metadata."""
+
+    story_id: str = Field(..., alias="storyId")
+    story_text: str = Field(..., alias="storyText")
+    metadata: dict
+    changed_fields: list[str] = Field(..., alias="changedFields")
+
+    model_config = {"populate_by_name": True}
+
+
+class RegenerateFieldRequest(BaseModel):
+    """Request to regenerate a single metadata field."""
+
+    story_text: str = Field(..., alias="storyText")
+    field_name: str = Field(..., alias="fieldName")
+    current_metadata: dict = Field(..., alias="currentMetadata")
+
+    model_config = {"populate_by_name": True}

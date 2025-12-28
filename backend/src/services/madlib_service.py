@@ -127,10 +127,15 @@ class MadLibService:
         # Validate and submit
         madlib.submit()  # This validates minimum 3 blanks
 
-        # Update story status
+        # Update story status and group_id
         story = madlib.story
         if story.status == StoryStatus.FINALIZED:
             story.status = StoryStatus.MADLIBIZED
+
+        # Ensure story has the group_id from the madlib
+        if not story.group_id and madlib.group_id:
+            story.group_id = madlib.group_id
+            logger.info(f"Updated story {story.id} group_id to {madlib.group_id}")
 
         db.commit()
         db.refresh(madlib)

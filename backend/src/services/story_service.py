@@ -252,6 +252,60 @@ class StoryService:
             }
 
     @staticmethod
+    def get_workbench_stories(
+        db: Session,
+        user_id: UUID,
+        group_id: Optional[UUID] = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[Story], int]:
+        """
+        Get stories for the Uncle Mat's workbench.
+
+        Returns stories that are either:
+        - In DRAFT status (being written)
+        - In FINALIZED status but not yet madlibized
+
+        Args:
+            db: Database session
+            user_id: Creator user ID
+            group_id: Optional group filter
+            limit: Results limit
+            offset: Results offset
+
+        Returns:
+            Tuple of (stories list, total count)
+        """
+        from sqlalchemy import or_, and_
+        from sqlalchemy.orm import aliased
+        from ..models.madlib import MadLib
+
+        # Subquery to find story IDs that have madlibs
+        stories_with_madlibs = db.query(MadLib.story_id).distinct().subquery()
+
+        # Build base query for user's stories
+        query = db.query(Story).filter(Story.created_by == user_id)
+
+        # Filter: DRAFT or (FINALIZED and no madlib)
+        query = query.filter(
+            or_(
+                Story.status == StoryStatus.DRAFT,
+                and_(
+                    Story.status == StoryStatus.FINALIZED,
+                    ~Story.id.in_(db.query(stories_with_madlibs))
+                )
+            )
+        )
+
+        if group_id:
+            query = query.filter(Story.group_id == group_id)
+
+        total = query.count()
+        stories = query.order_by(Story.created_at.desc()).offset(offset).limit(limit).all()
+
+        return stories, total
+
+    @staticmethod
     def search_stories(
         db: Session,
         search_query: Optional[str] = None,
@@ -428,6 +482,74 @@ class StoryService:
             return None
 
         return StoryService.get_story(db, group.active_story_id)
+
+    @staticmethod
+    def set_active_story(
+        db: Session,
+        group_id: UUID,
+        story_id: Optional[UUID],
+        user_id: UUID,
+    ) -> Optional[Story]:
+        """
+        Set the active story for a group.
+
+        When a story is made active, its state is preserved exactly as-is.
+        When a story is deactivated, its state is frozen and will resume
+        from that point if made active again.
+
+        Args:
+            db: Database session
+            group_id: Group ID
+            story_id: Story ID to set as active, or None to clear
+            user_id: User making the change (for audit)
+
+        Returns:
+            The newly active Story, or None if cleared
+
+        Raises:
+            ValueError: If story doesn't belong to this group or is not submitted
+        """
+        group = db.query(Group).filter(Group.id == group_id).first()
+        if not group:
+            raise ValueError(f"Group {group_id} not found")
+
+        # If clearing active story
+        if story_id is None:
+            old_active_id = group.active_story_id
+            group.active_story_id = None
+            db.commit()
+            logger.info(
+                f"Cleared active story for group {group_id}. "
+                f"Previous active: {old_active_id}"
+            )
+            return None
+
+        # Validate the story belongs to this group and is submitted
+        story = StoryService.get_story(db, story_id)
+        if not story:
+            raise ValueError(f"Story {story_id} not found")
+
+        if story.group_id != group_id:
+            raise ValueError(f"Story {story_id} does not belong to group {group_id}")
+
+        # Story must be madlibized (submitted) to be activatable
+        if story.status.value not in ['madlibized', 'active', 'completed']:
+            raise ValueError(
+                f"Story must be submitted (madlibized) to be set as active. "
+                f"Current status: {story.status.value}"
+            )
+
+        # Set the new active story
+        old_active_id = group.active_story_id
+        group.active_story_id = story_id
+        db.commit()
+        db.refresh(story)
+
+        logger.info(
+            f"Set active story for group {group_id} to {story_id}. "
+            f"Previous active: {old_active_id}. Changed by user {user_id}"
+        )
+        return story
 
     @staticmethod
     def get_libber_stories(

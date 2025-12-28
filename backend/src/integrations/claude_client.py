@@ -286,15 +286,19 @@ IMPORTANT REMINDERS:
         Extract structured elements from a story using Claude.
 
         Args:
-            story_text: The complete story text
+            story_text: The complete story text (may include AI chat context)
 
         Returns:
-            Dictionary with characters, setting, plot, moral, style, themes
+            Dictionary with characters, setting, plot, moral, style, themes, and clean story_text
         """
         system_prompt = """You are a story analyzer. Extract structured elements from stories.
 
+IMPORTANT: The input may contain AI chat context (introductions, metadata markers like **Characters:**, options, etc.).
+You must extract ONLY the actual story narrative.
+
 Return a JSON object with:
-- title: String (the story title - extract from the first line or infer a good title)
+- title: String (the story title)
+- story_text: String (ONLY the actual story narrative - remove any AI chat intro/outro, metadata markers like **Characters:**, **Setting:**, **The Story:**, options text, *** markers, etc. Just the pure story from "Once upon a time..." or similar opening to "The End" or the moral statement)
 - characters: Array of {name, role (main/antagonist/supporting), description}
 - setting: {time, place, atmosphere}
 - plot: {beginning, middle, end}
@@ -302,7 +306,7 @@ Return a JSON object with:
 - style: String (narrative style)
 - themes: Array of theme strings
 
-Be thorough and specific. If the story starts with a title on its own line, use that. Otherwise, create an engaging, appropriate title."""
+The story_text should be clean narrative prose that can be read to children, with no markdown formatting (remove ** bold markers), no section headers, no AI conversation artifacts."""
 
         messages = [{
             "role": "user",
@@ -334,6 +338,7 @@ Be thorough and specific. If the story starts with a title on its own line, use 
             # Return a basic structure if parsing fails
             return {
                 "title": "Untitled Story",
+                "story_text": story_text,  # Return original if parsing fails
                 "characters": [],
                 "setting": {"time": "", "place": "", "atmosphere": ""},
                 "plot": {"beginning": "", "middle": "", "end": ""},
@@ -341,6 +346,171 @@ Be thorough and specific. If the story starts with a title on its own line, use 
                 "style": "",
                 "themes": []
             }
+
+
+    async def regenerate_story_with_metadata(
+        self,
+        original_story: str,
+        current_metadata: dict,
+        changed_fields: list[str],
+    ) -> str:
+        """
+        Regenerate a story incorporating updated metadata.
+
+        Args:
+            original_story: The current story text
+            current_metadata: Updated story metadata (characters, setting, plot, moral)
+            changed_fields: List of field names that were changed
+
+        Returns:
+            Regenerated story text that incorporates the metadata changes
+        """
+        system_prompt = """You are a skilled story editor. Your task is to update an existing story to reflect new metadata (characters, setting, plot, or moral) while preserving the overall style, tone, and parts of the story that are unaffected by the changes.
+
+IMPORTANT GUIDELINES:
+1. Only modify the parts of the story affected by the changed metadata
+2. Maintain the story's voice, style, and age-appropriateness (for children 5-10)
+3. Ensure smooth transitions and coherent narrative flow
+4. Keep the story length similar (200-500 words)
+5. Preserve the title unless a character name in the title changed
+6. Make changes feel natural, not forced
+
+Return ONLY the updated story text, starting with the title."""
+
+        # Build a description of the changes
+        changes_description = []
+        for field in changed_fields:
+            if field == 'characters':
+                chars = current_metadata.get('characters', [])
+                char_desc = ", ".join([f"{c.get('name', 'Unknown')} ({c.get('role', 'unknown')})" for c in chars])
+                changes_description.append(f"Characters: {char_desc}")
+            elif field == 'setting':
+                setting = current_metadata.get('setting', {})
+                changes_description.append(f"Setting - Time: {setting.get('time', 'N/A')}, Place: {setting.get('place', 'N/A')}, Atmosphere: {setting.get('atmosphere', 'N/A')}")
+            elif field == 'plot':
+                plot = current_metadata.get('plot', {})
+                changes_description.append(f"Plot - Beginning: {plot.get('beginning', 'N/A')[:100]}..., Middle: {plot.get('middle', 'N/A')[:100]}..., End: {plot.get('end', 'N/A')[:100]}...")
+            elif field == 'moral':
+                changes_description.append(f"Moral: {current_metadata.get('moral', 'N/A')}")
+
+        prompt = f"""Here is the original story:
+
+---
+{original_story}
+---
+
+The following metadata has been UPDATED and needs to be reflected in the story:
+
+{chr(10).join(changes_description)}
+
+Please rewrite the story to incorporate these changes while keeping the parts that don't need to change. Return only the complete updated story."""
+
+        messages = [{"role": "user", "content": prompt}]
+
+        response = await self.create_message_async(
+            messages=messages,
+            system=system_prompt,
+            temperature=0.7,  # Moderate creativity for edits
+        )
+
+        story_text = response["choices"][0]["message"]["content"] or ""
+        return story_text.strip()
+
+    async def regenerate_metadata_field(
+        self,
+        story_text: str,
+        field_name: str,
+        current_metadata: dict,
+    ) -> dict:
+        """
+        Regenerate a single metadata field using AI.
+
+        Args:
+            story_text: The current story text
+            field_name: Which field to regenerate (characters, setting, plot, moral)
+            current_metadata: Current metadata values for context
+
+        Returns:
+            New value for the specified field
+        """
+        system_prompt = """You are a story analyst. Based on a story, generate or regenerate specific metadata.
+Return ONLY valid JSON for the requested field."""
+
+        if field_name == 'characters':
+            prompt = f"""Based on this story, suggest improved or alternative characters.
+
+Story:
+{story_text}
+
+Current characters: {current_metadata.get('characters', [])}
+
+Return a JSON array of characters, each with: name, role (main/antagonist/supporting), description
+Example: [{{"name": "Luna", "role": "main", "description": "A brave little bunny"}}]"""
+
+        elif field_name == 'setting':
+            prompt = f"""Based on this story, suggest an improved or alternative setting.
+
+Story:
+{story_text}
+
+Current setting: {current_metadata.get('setting', {})}
+
+Return a JSON object with: time, place, atmosphere
+Example: {{"time": "Once upon a time", "place": "A magical forest", "atmosphere": "Warm and mysterious"}}"""
+
+        elif field_name == 'plot':
+            prompt = f"""Based on this story, create a clear plot structure.
+
+Story:
+{story_text}
+
+Current plot: {current_metadata.get('plot', {})}
+
+Return a JSON object with: beginning, middle, end
+Each should be 1-2 sentences summarizing that part of the story."""
+
+        elif field_name == 'moral':
+            prompt = f"""Based on this story, suggest the moral or lesson.
+
+Story:
+{story_text}
+
+Current moral: {current_metadata.get('moral', '')}
+
+Return a JSON object with a single "moral" key and a string value.
+Example: {{"moral": "True friends help each other in times of need"}}"""
+
+        else:
+            raise ValueError(f"Unknown field: {field_name}")
+
+        messages = [{"role": "user", "content": prompt}]
+
+        response = await self.create_message_async(
+            messages=messages,
+            system=system_prompt,
+            temperature=0.7,
+        )
+
+        import json
+        result_text = response["choices"][0]["message"]["content"] or ""
+
+        try:
+            # Clean up potential markdown formatting
+            if "```json" in result_text:
+                result_text = result_text.split("```json")[1].split("```")[0].strip()
+            elif "```" in result_text:
+                result_text = result_text.split("```")[1].split("```")[0].strip()
+
+            result = json.loads(result_text)
+
+            # For moral, extract just the string
+            if field_name == 'moral' and isinstance(result, dict):
+                return result.get('moral', result)
+
+            return result
+        except json.JSONDecodeError:
+            logger.error(f"Failed to parse regenerated {field_name}: {result_text}")
+            return current_metadata.get(field_name, {})
 
 
 # Global Claude client instance

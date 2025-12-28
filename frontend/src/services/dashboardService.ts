@@ -86,21 +86,25 @@ export const dashboardApi = {
   getUncleMatStats: async (): Promise<UncleMatStats> => {
     // Aggregate from multiple endpoints
     // Note: api.get already uses baseURL with /api/v1, so we use relative paths
-    const [storiesRes, madlibsRes, groupsRes] = await Promise.all([
-      api.get('/stories', { limit: 100 }),
+    // Use /stories/drafts endpoint which filters by current user (not /stories which returns ALL)
+    const [draftsRes, madlibsRes, groupsRes] = await Promise.all([
+      api.get('/stories/drafts', { per_page: 100 }),
       api.get('/madlibs', { limit: 100 }),
       api.get('/groups'),
     ]);
 
     // api.get returns response.data directly
-    const stories = (storiesRes as any).items || [];
+    // draftsRes already contains only user's draft stories with total count
+    const draftsList = (draftsRes as any).items || [];
+    const drafts = (draftsRes as any).total || draftsList.length;
     const madlibs = (madlibsRes as any).items || [];
-
-    // Calculate stats
-    const drafts = stories.filter((s: any) => s.status === 'draft').length;
     const awaitingSubmissions = madlibs.filter((m: any) =>
       m.status === 'active' || m.status === 'in_progress'
     ).length;
+
+    // Calculate total stories from madlibs (each madlib has a story)
+    // Plus drafts that haven't been madlibized yet
+    const totalStories = drafts + madlibs.length;
 
     // Get submissions to review count
     let submissionsToReview = 0;
@@ -116,7 +120,7 @@ export const dashboardApi = {
     // TODO: Implement Libber progress aggregation
 
     return {
-      totalStories: stories.length,
+      totalStories,
       drafts,
       awaitingSubmissions,
       submissionsToReview,

@@ -85,7 +85,11 @@ async def list_draft_stories(
     current_user: User = Depends(require_uncle_mat),
 ):
     """
-    List draft stories for the current Uncle Mat.
+    List draft and finalized stories for the current Uncle Mat.
+
+    Returns stories that are either:
+    - In DRAFT status (being written)
+    - In FINALIZED status but not yet madlibized
 
     Args:
         group_id: Filter by group
@@ -95,14 +99,13 @@ async def list_draft_stories(
         current_user: Current authenticated user (Uncle Mat)
 
     Returns:
-        Paginated list of draft stories created by current user
+        Paginated list of draft and ready-to-madlibize stories
     """
     offset = (page - 1) * per_page
 
-    stories, total = story_service.search_stories(
+    stories, total = story_service.get_workbench_stories(
         db=db,
-        user_id=current_user.id,  # Only user's own stories
-        status=StoryStatus.DRAFT,  # Only drafts
+        user_id=current_user.id,
         group_id=group_id,
         limit=per_page,
         offset=offset,

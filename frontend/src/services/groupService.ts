@@ -14,7 +14,16 @@ import {
   GroupInvitation,
   GroupInvitationListResponse,
   InvitationActionResponse,
+  Story,
 } from '../../../shared/types';
+
+/**
+ * Active story response
+ */
+export interface ActiveStoryResponse {
+  story: Story | null;
+  hasActiveStory: boolean;
+}
 
 /**
  * Query parameters for listing groups
@@ -110,6 +119,27 @@ export const groupService = {
   removeMember: async (groupId: string, userId: string): Promise<void> => {
     // This would need a corresponding backend endpoint
     return api.delete(`/groups/${groupId}/members/${userId}`);
+  },
+
+  /**
+   * Get the active story for a group
+   */
+  getActiveStory: async (groupId: string): Promise<ActiveStoryResponse> => {
+    return api.get<ActiveStoryResponse>(`/groups/${groupId}/active-story`);
+  },
+
+  /**
+   * Set the active story for a group
+   * @param groupId - The group ID
+   * @param storyId - Story ID to set as active, or null to clear
+   */
+  setActiveStory: async (
+    groupId: string,
+    storyId: string | null
+  ): Promise<ActiveStoryResponse> => {
+    return api.put<ActiveStoryResponse>(`/groups/${groupId}/active-story`, {
+      storyId,
+    });
   },
 };
 

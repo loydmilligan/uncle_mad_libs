@@ -298,7 +298,7 @@ export const UserRoleLabels: Record<UserRole, string> = {
 
 export const StoryStatusLabels: Record<StoryStatus, string> = {
   [StoryStatus.DRAFT]: 'Draft',
-  [StoryStatus.MADLIBIZED]: 'Mad Libized',
-  [StoryStatus.PUBLISHED]: 'Published',
-  [StoryStatus.ARCHIVED]: 'Archived',
+  [StoryStatus.FINALIZED]: 'Ready to Madlibize',
+  [StoryStatus.MADLIBIZED]: 'Madlibized',
+  [StoryStatus.COMPLETED]: 'Completed',
 };

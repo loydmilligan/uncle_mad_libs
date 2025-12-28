@@ -41,7 +41,68 @@ import {
 } from 'react-icons/fi';
 import { useAuthStore } from '../../store/authStore';
 import { useUncleMatStats, LibberProgress } from '../../services/dashboardService';
-import { StoryTimeline, generateDemoSteps, StoryForTimeline } from '../../components/story/StoryTimeline';
+import { StoryTimeline, StoryForTimeline, TimelineStep, TimelineStepType, TimelineStepStatus } from '../../components/story/StoryTimeline';
+import { useMostRecentMadLib } from '../../services/madlibService';
+
+/**
+ * Generate timeline steps based on mad lib status
+ */
+function generateTimelineSteps(madlibStatus: string): TimelineStep[] {
+  const allSteps: TimelineStepType[] = [
+    'story_created',
+    'madlibized',
+    'blanks_sent',
+    'filling_blanks',
+    'content_generated',
+    'content_viewed',
+    'uncle_review',
+    'storybook_assembly',
+    'published',
+  ];
+
+  const labels: Record<TimelineStepType, string> = {
+    story_created: 'Story Created',
+    madlibized: 'Madlibized',
+    blanks_sent: 'Sent to Libbers',
+    filling_blanks: 'Filling Blanks',
+    content_generated: 'Content Ready',
+    content_viewed: 'Watched',
+    uncle_review: 'Reviewed',
+    storybook_assembly: 'Assembling',
+    published: 'Published',
+  };
+
+  // Map madlib status to timeline step
+  const statusToStep: Record<string, TimelineStepType> = {
+    'draft': 'madlibized',
+    'submitted': 'blanks_sent',
+    'active': 'blanks_sent',
+    'in_progress': 'filling_blanks',
+    'completed': 'content_generated',
+  };
+
+  const currentStep = statusToStep[madlibStatus] || 'madlibized';
+  const currentIndex = allSteps.indexOf(currentStep);
+
+  return allSteps.map((type, index) => ({
+    id: `step-${index}`,
+    type,
+    label: labels[type],
+    status: (
+      index < currentIndex
+        ? 'complete'
+        : index === currentIndex
+          ? 'in_progress'
+          : 'future'
+    ) as TimelineStepStatus,
+    timestamp:
+      index <= currentIndex
+        ? new Date(Date.now() - (currentIndex - index) * 86400000).toISOString()
+        : undefined,
+    hasNotification: index === currentIndex && type === 'filling_blanks',
+    notificationSeen: false,
+  }));
+}
 
 /**
  * Quick action button component
@@ -57,35 +118,39 @@ const QuickActionButton: React.FC<{
   const pulseAnimation = badge && badge > 0 ? 'pulse 2s infinite' : undefined;
 
   return (
-    <Button
-      as={Link}
-      to={to}
-      leftIcon={<Icon as={icon} boxSize={5} />}
-      colorScheme={colorScheme}
-      variant={isPrimary ? 'solid' : 'outline'}
-      size="lg"
-      h="60px"
-      px={6}
-      position="relative"
-      animation={pulseAnimation}
-      _hover={{ transform: 'translateY(-2px)', shadow: 'md' }}
-      transition="all 0.2s"
-    >
-      {label}
+    <Box position="relative" overflow="visible">
+      <Button
+        as={Link}
+        to={to}
+        leftIcon={<Icon as={icon} boxSize={5} />}
+        colorScheme={colorScheme}
+        variant={isPrimary ? 'solid' : 'outline'}
+        size="lg"
+        h="60px"
+        px={6}
+        animation={pulseAnimation}
+        _hover={{ transform: 'translateY(-2px)', shadow: 'md' }}
+        transition="all 0.2s"
+      >
+        {label}
+      </Button>
       {badge !== undefined && badge > 0 && (
         <Badge
           colorScheme="red"
           position="absolute"
-          top="-8px"
-          right="-8px"
+          top="-4px"
+          right="-4px"
           borderRadius="full"
           px={2}
-          fontSize="sm"
+          py={0.5}
+          fontSize="xs"
+          fontWeight="bold"
+          zIndex={1}
         >
           {badge > 99 ? '99+' : badge}
         </Badge>
       )}
-    </Button>
+    </Box>
   );
 };
 
@@ -228,15 +293,16 @@ const EmptyStateHero: React.FC = () => {
 export const UncleMatDashboard: React.FC = () => {
   const { user } = useAuthStore();
   const { data: stats, isLoading, error } = useUncleMatStats();
+  const { data: recentMadLib, isLoading: isMadLibLoading } = useMostRecentMadLib();
 
-  // Demo timeline data (will be replaced with real data)
-  const demoStory: StoryForTimeline = {
-    id: 'demo-1',
-    title: "The Dragon's Birthday",
-    totalParts: 3,
+  // Build timeline story from most recent mad lib
+  const timelineStory: StoryForTimeline | null = recentMadLib ? {
+    id: recentMadLib.id,
+    title: recentMadLib.storyTitle || 'Untitled Story',
+    totalParts: 1,
     currentPart: 1,
-    steps: generateDemoSteps('blanks_sent'),
-  };
+    steps: generateTimelineSteps(recentMadLib.status),
+  } : null;
 
   const hasStories = stats && stats.totalStories > 0;
   const hasPendingActions =
@@ -246,11 +312,11 @@ export const UncleMatDashboard: React.FC = () => {
     <Box minH="100vh" bg="gray.50">
       {/* Story Timeline */}
       <StoryTimeline
-        story={hasStories ? demoStory : null}
+        story={hasStories ? timelineStory : null}
         userRole="uncle_mat"
         onNodeClick={(step) => console.log('Clicked step:', step)}
         onPartChange={(part) => console.log('Changed to part:', part)}
-        isLoading={isLoading}
+        isLoading={isLoading || isMadLibLoading}
       />
 
       <Container maxW="container.xl" py={6}>
@@ -311,7 +377,7 @@ export const UncleMatDashboard: React.FC = () => {
                   />
                   <QuickActionButton
                     icon={FiFileText}
-                    label="Drafts"
+                    label="My Stories"
                     to="/uncle-mat/draft-stories"
                     badge={stats?.drafts}
                   />
@@ -338,11 +404,11 @@ export const UncleMatDashboard: React.FC = () => {
                 </Heading>
                 <SimpleGrid columns={{ base: 1, md: 3 }} spacing={6}>
                   <StatCard
-                    title="Draft Stories"
+                    title="My Stories"
                     count={stats?.drafts || 0}
                     icon={FiFileText}
                     colorScheme="orange"
-                    description="Stories waiting to be finalized"
+                    description="Stories in progress"
                     to="/uncle-mat/draft-stories"
                   />
                   <StatCard

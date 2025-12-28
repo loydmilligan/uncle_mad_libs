@@ -96,7 +96,7 @@ const STEP_ICONS: Record<TimelineStepType, IconType> = {
 const STEP_LABELS: Record<TimelineStepType, string> = {
   story_created: 'Story Created',
   madlibized: 'Madlibized',
-  blanks_sent: 'Blanks Sent',
+  blanks_sent: 'Sent to Libbers',
   filling_blanks: 'Filling Blanks',
   content_generated: 'Content Ready',
   content_viewed: 'Watched',

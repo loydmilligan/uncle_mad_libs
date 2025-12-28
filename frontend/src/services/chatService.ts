@@ -37,6 +37,29 @@ export const chatApi = {
   deleteSession: async (sessionId: string): Promise<void> => {
     return api.delete(`/chat/stories/${sessionId}`);
   },
+
+  /**
+   * Regenerate story with updated metadata
+   */
+  regenerateStory: async (data: {
+    storyId: string;
+    storyText: string;
+    metadata: Record<string, any>;
+    changedFields: string[];
+  }): Promise<{ storyText: string }> => {
+    return api.post<{ storyText: string }>('/chat/stories/regenerate', data);
+  },
+
+  /**
+   * Regenerate a single metadata field using AI
+   */
+  regenerateField: async (data: {
+    storyText: string;
+    fieldName: string;
+    currentMetadata: Record<string, any>;
+  }): Promise<{ fieldName: string; value: any }> => {
+    return api.post<{ fieldName: string; value: any }>('/chat/stories/regenerate-field', data);
+  },
 };
 
 /**
@@ -132,6 +155,52 @@ export const useDeleteChatSession = () => {
     mutationFn: chatApi.deleteSession,
     onSuccess: () => {
       clearChat();
+    },
+  });
+};
+
+/**
+ * Hook to regenerate story with updated metadata
+ */
+export const useRegenerateStory = () => {
+  const setCurrentStory = useStoryStore((state) => state.setCurrentStory);
+
+  return useMutation({
+    mutationFn: chatApi.regenerateStory,
+    onSuccess: (response) => {
+      // Get latest state to avoid stale closure
+      const currentStory = useStoryStore.getState().currentStory;
+      if (currentStory) {
+        setCurrentStory({
+          ...currentStory,
+          storyText: response.storyText,
+        });
+      }
+    },
+  });
+};
+
+/**
+ * Hook to regenerate a single metadata field
+ */
+export const useRegenerateField = () => {
+  const setCurrentStory = useStoryStore((state) => state.setCurrentStory);
+
+  return useMutation({
+    mutationFn: chatApi.regenerateField,
+    onSuccess: (response) => {
+      // Get latest state to avoid stale closure
+      const currentStory = useStoryStore.getState().currentStory;
+      if (currentStory && currentStory.storyElements) {
+        const { fieldName, value } = response;
+        setCurrentStory({
+          ...currentStory,
+          storyElements: {
+            ...currentStory.storyElements,
+            [fieldName]: value,
+          },
+        });
+      }
     },
   });
 };

@@ -23,8 +23,9 @@ import {
   IconButton,
 } from '@chakra-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { FiUsers, FiArrowLeft, FiUserPlus, FiSettings } from 'react-icons/fi';
+import { FiUsers, FiArrowLeft, FiUserPlus, FiSettings, FiBook } from 'react-icons/fi';
 import { GroupInvite } from '../../components/common/GroupInvite';
+import { StoryManager } from '../../components/story/StoryManager';
 import { groupService } from '../../services/groupService';
 import { GroupWithMembers, GroupMember } from '../../../../shared/types';
 import { useAuthStore } from '../../store/authStore';
@@ -186,6 +187,13 @@ export const GroupDetails: React.FC = () => {
             </VStack>
           </Box>
         </SimpleGrid>
+
+        {/* Story Manager Section (Uncle Mats only) */}
+        {isUncleMat && (
+          <Box p={6} borderRadius="lg" borderWidth="1px" bg="white">
+            <StoryManager groupId={groupId!} isUncleMat={isUncleMat} />
+          </Box>
+        )}
 
         {/* Uncle Mats Section */}
         <Box>

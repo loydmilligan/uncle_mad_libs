@@ -89,9 +89,12 @@ export interface StoryListItem {
   id: string;
   title: string;
   storyType: StoryType;
+  storyText: string;
   status: StoryStatus;
+  groupId?: string;
   createdBy: string;
   createdAt: string;
+  updatedAt: string;
 }
 
 /**

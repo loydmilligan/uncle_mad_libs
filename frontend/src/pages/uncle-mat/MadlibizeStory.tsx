@@ -32,6 +32,7 @@ import { AppLayout, PageHeader } from '../../components/common/Layout';
 import { StoryWithBlanks } from '../../components/story/StoryWithBlanks';
 import { BlankSuggestionList } from '../../components/story/BlankSuggestionList';
 import { MadlibEditor } from '../../components/story/MadlibEditor';
+import { LibberStylePreview, BlankSuggestion as LibberBlankSuggestion } from '../../components/story/LibberStylePreview';
 import { useMadLibStore } from '../../store/madlibStore';
 import {
   useAnalyzeStory,
@@ -98,7 +99,12 @@ export const MadlibizeStory: React.FC = () => {
       setIsLoadingGroups(true);
       groupService.listGroups()
         .then((response) => {
-          setAvailableGroups(response.items || []);
+          const groups = response.items || [];
+          setAvailableGroups(groups);
+          // Auto-select if there's only one group
+          if (groups.length === 1) {
+            setSelectedGroupId(groups[0].id);
+          }
         })
         .catch((error) => {
           console.error('Failed to load groups:', error);
@@ -361,8 +367,8 @@ export const MadlibizeStory: React.FC = () => {
               {/* Tab 1: Analyze Story */}
               <TabPanel>
                 <VStack spacing={6} align="stretch">
-                  {/* Group Selection if story has no group */}
-                  {!groupId && !story?.groupId && (
+                  {/* Group Selection if story has no group AND user has multiple groups */}
+                  {!groupId && !story?.groupId && availableGroups.length > 1 && (
                     <Alert status="info" borderRadius="lg">
                       <AlertIcon as={FiUsers} />
                       <Box flex={1}>
@@ -374,7 +380,7 @@ export const MadlibizeStory: React.FC = () => {
                           <FormLabel fontSize="sm">Choose a group:</FormLabel>
                           {isLoadingGroups ? (
                             <Spinner size="sm" />
-                          ) : availableGroups.length > 0 ? (
+                          ) : (
                             <Select
                               placeholder="Select a group..."
                               value={selectedGroupId || ''}
@@ -387,13 +393,30 @@ export const MadlibizeStory: React.FC = () => {
                                 </option>
                               ))}
                             </Select>
-                          ) : (
-                            <Text color="orange.600" fontSize="sm">
-                              No groups found. Please create a group first in the Groups section.
-                            </Text>
                           )}
                         </FormControl>
                       </Box>
+                    </Alert>
+                  )}
+
+                  {/* Warning if no groups exist */}
+                  {!groupId && !story?.groupId && !isLoadingGroups && availableGroups.length === 0 && (
+                    <Alert status="warning" borderRadius="lg">
+                      <AlertIcon />
+                      <Box flex={1}>
+                        <AlertTitle>No Groups Found</AlertTitle>
+                        <AlertDescription>
+                          Please create a group first in the Groups section before madlibizing a story.
+                        </AlertDescription>
+                      </Box>
+                      <Button
+                        colorScheme="brand"
+                        size="sm"
+                        onClick={() => navigate('/groups')}
+                        ml={4}
+                      >
+                        Go to Groups
+                      </Button>
                     </Alert>
                   )}
 
@@ -423,11 +446,18 @@ export const MadlibizeStory: React.FC = () => {
                     <Heading size="md" mb={3}>
                       AI-Powered Story Analysis
                     </Heading>
-                    <Text color="gray.600" mb={6}>
+                    <Text color="gray.600" mb={4}>
                       Let our AI analyze your story and suggest the best positions for blanks.
                       We'll identify both traditional blanks (nouns, verbs, etc.) and relational
                       blanks (rhymes, homophones, synonyms, and antonyms).
                     </Text>
+
+                    {/* Show which group will be used */}
+                    {effectiveGroupId && (
+                      <Text fontSize="sm" color="green.600" mb={4}>
+                        ✓ This story will be shared with: {availableGroups.find(g => g.id === effectiveGroupId)?.name || 'Selected Group'}
+                      </Text>
+                    )}
 
                     <Button
                       leftIcon={<FiZap />}
@@ -435,10 +465,21 @@ export const MadlibizeStory: React.FC = () => {
                       size="lg"
                       onClick={handleAnalyzeStory}
                       isLoading={isAnalyzing}
-                      isDisabled={isAnalyzing || (story.status !== StoryStatus.FINALIZED && story.status !== StoryStatus.MADLIBIZED)}
+                      isDisabled={
+                        isAnalyzing ||
+                        (story.status !== StoryStatus.FINALIZED && story.status !== StoryStatus.MADLIBIZED) ||
+                        (!effectiveGroupId && availableGroups.length > 0)
+                      }
                     >
                       {isAnalyzing ? 'Analyzing Story...' : 'Analyze Story with AI'}
                     </Button>
+
+                    {/* Help text when button is disabled due to missing group */}
+                    {!effectiveGroupId && availableGroups.length > 1 && (
+                      <Text fontSize="sm" color="orange.500" mt={2}>
+                        Please select a group above before analyzing
+                      </Text>
+                    )}
                   </Box>
 
                   {/* Story Preview */}
@@ -460,27 +501,38 @@ export const MadlibizeStory: React.FC = () => {
                     </Heading>
                     <Text color="gray.600" mb={4}>
                       Review the AI suggestions and select at least 3 blanks for your mad lib.
-                      You can see how they'll look in the story below.
+                      You can see how they'll look to Libbers in the preview below.
                     </Text>
                   </Box>
 
                   {/* Two-column layout */}
                   <HStack spacing={6} align="start">
                     {/* Left: Suggestion List */}
-                    <Box flex={1}>
+                    <Box flex={1} maxH="600px" overflowY="auto">
                       <BlankSuggestionList />
                     </Box>
 
-                    {/* Right: Story Preview with Selected Blanks */}
+                    {/* Right: Libber-Style Preview */}
                     <Box flex={1}>
                       <Heading size="sm" mb={3}>
-                        Preview with Selected Blanks
+                        How Libbers Will See It
                       </Heading>
-                      <StoryWithBlanks
+                      <LibberStylePreview
+                        title={story.title}
                         storyText={story.storyText}
-                        blankSuggestions={selectedBlanks}
-                        highlightSelected={true}
-                        selectedPositions={selectedBlanks.map((b) => b.position)}
+                        suggestions={
+                          // Convert analysisResults suggestions to LibberStylePreview format
+                          (analysisResults?.suggestions || []).map((s: any) => ({
+                            id: s.id,
+                            originalWord: s.originalWord,
+                            wordType: s.blankType || s.wordType || 'word',
+                            position: s.position,
+                            length: s.originalWord?.length || 0,
+                            isSelected: selectedBlanks.some((b) => b.id === s.id),
+                            hint: s.hint,
+                          }))
+                        }
+                        selectedIds={new Set(selectedBlanks.map((b) => b.id))}
                       />
                     </Box>
                   </HStack>
@@ -512,26 +564,45 @@ export const MadlibizeStory: React.FC = () => {
                     </Text>
                   </Box>
 
-                  {/* Mad Lib Editor */}
-                  {currentMadLib && (
-                    <MadlibEditor
-                      madlibId={currentMadLib.id}
-                      onSaveSuccess={handleSaveSuccess}
-                      onSubmitSuccess={handleSubmitMadLib}
-                    />
-                  )}
+                  {/* Two-column layout: Editor on left, Preview on right */}
+                  <HStack spacing={6} align="start">
+                    {/* Left: Mad Lib Editor */}
+                    <Box flex={1}>
+                      {currentMadLib && (
+                        <MadlibEditor
+                          madlibId={currentMadLib.id}
+                          onSaveSuccess={handleSaveSuccess}
+                          onSubmitSuccess={handleSubmitMadLib}
+                        />
+                      )}
+                    </Box>
 
-                  {/* Story Preview with Blanks */}
-                  <Box pt={4}>
-                    <Heading size="sm" mb={3}>
-                      Mad Lib Preview
-                    </Heading>
-                    <StoryWithBlanks
-                      storyText={story.storyText}
-                      blanks={currentMadLib?.blanks}
-                      blankSuggestions={selectedBlanks}
-                    />
-                  </Box>
+                    {/* Right: Libber-Style Preview */}
+                    <Box flex={1}>
+                      <Heading size="sm" mb={3}>
+                        Libber View Preview
+                      </Heading>
+                      <LibberStylePreview
+                        title={story.title}
+                        storyText={story.storyText}
+                        suggestions={
+                          // Convert blanks or selected blanks to preview format
+                          (currentMadLib?.blanks || selectedBlanks || []).map((b: any) => ({
+                            id: b.id,
+                            originalWord: b.originalWord,
+                            wordType: b.blankType || b.wordType || 'word',
+                            position: b.position,
+                            length: b.originalWord?.length || 0,
+                            isSelected: true, // All are selected at this stage
+                            hint: b.hint,
+                          }))
+                        }
+                        selectedIds={new Set(
+                          (currentMadLib?.blanks || selectedBlanks || []).map((b: any) => b.id)
+                        )}
+                      />
+                    </Box>
+                  </HStack>
                 </VStack>
               </TabPanel>
             </TabPanels>

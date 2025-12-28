@@ -202,8 +202,10 @@ export const MadlibEditor: React.FC<MadlibEditorProps> = ({
               onClick={onSubmitSuccess}
               isDisabled={isSaving}
               flex={1}
+              minW="200px"
+              whiteSpace="nowrap"
             >
-              Save & Submit to Libbers
+              Submit to Libbers
             </Button>
           )}
         </HStack>

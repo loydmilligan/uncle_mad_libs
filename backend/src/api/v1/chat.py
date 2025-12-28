@@ -13,6 +13,8 @@ from ...schemas.story import (
     ChatMessageResponse,
     ChatHistoryResponse,
     ChatMessage,
+    RegenerateStoryRequest,
+    RegenerateFieldRequest,
 )
 from ...services.chat_service import chat_service
 from ...services.story_service import story_service
@@ -97,15 +99,17 @@ async def chat_with_ai(
                     break
 
             if story_text:
-                # Extract structured elements (including title)
+                # Extract structured elements (including title and clean story_text)
                 story_elements = story_service.extract_story_elements(story_text)
 
-                # Extract title from story_elements
+                # Extract title and clean story text from story_elements
                 title = story_elements.get('title', 'Untitled Story')
+                # Use the AI-extracted clean story text, falling back to original
+                clean_story_text = story_elements.pop('story_text', None) or story_text
 
                 # Store elements and title in session metadata
                 chat_service.update_metadata(session_id, {
-                    'story_text': story_text,
+                    'story_text': clean_story_text,  # Use clean version
                     'story_elements': story_elements,
                     'title': title,
                     'ready_for_review': True
@@ -194,6 +198,78 @@ async def get_chat_history(
         story_type=session["story_type"],
         created_at=session["created_at"].isoformat(),
     )
+
+
+@router.post("/stories/regenerate")
+async def regenerate_story(
+    request: RegenerateStoryRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_uncle_mat),
+):
+    """
+    Regenerate a story with updated metadata.
+
+    Args:
+        request: Regeneration request with story details
+
+    Returns:
+        Regenerated story text
+    """
+    from ...integrations.claude_client import claude_client
+
+    try:
+        new_story_text = await claude_client.regenerate_story_with_metadata(
+            original_story=request.story_text,
+            current_metadata=request.metadata,
+            changed_fields=request.changed_fields,
+        )
+
+        return {"storyText": new_story_text}
+    except Exception as e:
+        logger.error(f"Error regenerating story: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to regenerate story: {str(e)}",
+        )
+
+
+@router.post("/stories/regenerate-field")
+async def regenerate_metadata_field(
+    request: RegenerateFieldRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_uncle_mat),
+):
+    """
+    Regenerate a single metadata field using AI.
+
+    Args:
+        request: Field regeneration request
+
+    Returns:
+        New value for the specified field
+    """
+    from ...integrations.claude_client import claude_client
+
+    if request.field_name not in ['characters', 'setting', 'plot', 'moral']:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid field name: {request.field_name}. Must be one of: characters, setting, plot, moral",
+        )
+
+    try:
+        new_value = await claude_client.regenerate_metadata_field(
+            story_text=request.story_text,
+            field_name=request.field_name,
+            current_metadata=request.current_metadata,
+        )
+
+        return {"fieldName": request.field_name, "value": new_value}
+    except Exception as e:
+        logger.error(f"Error regenerating {request.field_name}: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to regenerate {request.field_name}: {str(e)}",
+        )
 
 
 @router.delete("/stories/{session_id}")

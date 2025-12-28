@@ -1,6 +1,6 @@
 /**
  * Draft Stories List Page
- * Shows all draft stories for the Uncle Mat
+ * Shows all draft and finalized (ready to madlibize) stories for the Uncle Mat
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -22,10 +22,10 @@ import {
   Spinner,
   Center,
 } from '@chakra-ui/react';
-import { FiEdit2, FiTrash2, FiPlus } from 'react-icons/fi';
+import { FiEdit2, FiTrash2, FiPlus, FiZap, FiArrowRight } from 'react-icons/fi';
 import { AppLayout, PageHeader } from '../../components/common/Layout';
 import { useDraftStories, useDeleteStory } from '../../services/storyService';
-import { StoryType } from '../../../../shared/types';
+import { StoryType, StoryStatus } from '../../../../shared/types';
 
 export const DraftStories: React.FC = () => {
   const navigate = useNavigate();
@@ -72,7 +72,7 @@ export const DraftStories: React.FC = () => {
   };
 
   const handleCreateNew = () => {
-    navigate('/uncle-mat/stories/create');
+    navigate('/uncle-mat/create-story');
   };
 
   if (isLoading) {
@@ -97,8 +97,8 @@ export const DraftStories: React.FC = () => {
     <AppLayout>
       <Container maxW="container.xl">
         <PageHeader
-          title="Draft Stories"
-          subtitle={`${total} draft${total !== 1 ? 's' : ''} waiting to be finalized`}
+          title="My Stories"
+          subtitle={`${total} stor${total !== 1 ? 'ies' : 'y'} in progress`}
           action={
             <Button
               leftIcon={<FiPlus />}
@@ -135,71 +135,101 @@ export const DraftStories: React.FC = () => {
           </Box>
         ) : (
           <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={6}>
-            {drafts.map((story) => (
-              <Card
-                key={story.id}
-                variant="outline"
-                _hover={{ boxShadow: 'lg', transform: 'translateY(-2px)' }}
-                transition="all 0.2s"
-              >
-                <CardHeader>
-                  <HStack justify="space-between" align="start">
-                    <VStack align="start" spacing={1} flex={1}>
-                      <Heading size="md" noOfLines={2}>
-                        {story.title}
-                      </Heading>
+            {drafts.map((story) => {
+              const isDraft = story.status === StoryStatus.DRAFT || story.status === 'draft';
+              const isFinalized = story.status === StoryStatus.FINALIZED || story.status === 'finalized';
+
+              return (
+                <Card
+                  key={story.id}
+                  variant="outline"
+                  borderColor={isFinalized ? 'green.200' : undefined}
+                  bg={isFinalized ? 'green.50' : undefined}
+                  _hover={{ boxShadow: 'lg', transform: 'translateY(-2px)' }}
+                  transition="all 0.2s"
+                >
+                  <CardHeader>
+                    <HStack justify="space-between" align="start">
+                      <VStack align="start" spacing={1} flex={1}>
+                        <Heading size="md" noOfLines={2}>
+                          {story.title}
+                        </Heading>
+                        <HStack spacing={2}>
+                          <Badge colorScheme="purple" fontSize="xs">
+                            {story.storyType.replace('_', ' ').toUpperCase()}
+                          </Badge>
+                          {isDraft ? (
+                            <Badge colorScheme="gray" fontSize="xs">
+                              DRAFT
+                            </Badge>
+                          ) : (
+                            <Badge colorScheme="green" fontSize="xs">
+                              READY TO MADLIBIZE
+                            </Badge>
+                          )}
+                        </HStack>
+                      </VStack>
+                    </HStack>
+                  </CardHeader>
+
+                  <CardBody pt={0}>
+                    <VStack align="stretch" spacing={3}>
+                      <Text fontSize="sm" color="gray.600" noOfLines={3}>
+                        {story.storyText?.substring(0, 150) || 'No content yet'}...
+                      </Text>
+
+                      <Text fontSize="xs" color="gray.500">
+                        Last updated: {new Date(story.updatedAt || story.createdAt).toLocaleDateString()}
+                      </Text>
+
                       <HStack spacing={2}>
-                        <Badge colorScheme="purple" fontSize="xs">
-                          {story.storyType.replace('_', ' ').toUpperCase()}
-                        </Badge>
-                        <Badge colorScheme="gray" fontSize="xs">
-                          DRAFT
-                        </Badge>
+                        {isFinalized ? (
+                          <>
+                            <Button
+                              size="sm"
+                              colorScheme="green"
+                              leftIcon={<FiZap />}
+                              onClick={() => handleContinueToMadlibize(story.id, story.groupId)}
+                              flex={1}
+                            >
+                              Madlibize
+                            </Button>
+                            <IconButton
+                              aria-label="Delete story"
+                              icon={<FiTrash2 />}
+                              size="sm"
+                              variant="ghost"
+                              colorScheme="red"
+                              onClick={() => handleDeleteStory(story.id, story.title)}
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              size="sm"
+                              colorScheme="brand"
+                              leftIcon={<FiArrowRight />}
+                              onClick={() => handleResumeEditing(story.id)}
+                              flex={1}
+                            >
+                              Continue
+                            </Button>
+                            <IconButton
+                              aria-label="Delete story"
+                              icon={<FiTrash2 />}
+                              size="sm"
+                              variant="ghost"
+                              colorScheme="red"
+                              onClick={() => handleDeleteStory(story.id, story.title)}
+                            />
+                          </>
+                        )}
                       </HStack>
                     </VStack>
-                  </HStack>
-                </CardHeader>
-
-                <CardBody pt={0}>
-                  <VStack align="stretch" spacing={3}>
-                    <Text fontSize="sm" color="gray.600" noOfLines={3}>
-                      {story.storyText.substring(0, 150)}...
-                    </Text>
-
-                    <Text fontSize="xs" color="gray.500">
-                      Last updated: {new Date(story.updatedAt).toLocaleDateString()}
-                    </Text>
-
-                    <HStack spacing={2}>
-                      <Button
-                        size="sm"
-                        colorScheme="brand"
-                        onClick={() => handleContinueToMadlibize(story.id, story.groupId)}
-                        flex={1}
-                      >
-                        Madlibize →
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        leftIcon={<FiEdit2 />}
-                        onClick={() => handleResumeEditing(story.id)}
-                      >
-                        Edit
-                      </Button>
-                      <IconButton
-                        aria-label="Delete story"
-                        icon={<FiTrash2 />}
-                        size="sm"
-                        variant="ghost"
-                        colorScheme="red"
-                        onClick={() => handleDeleteStory(story.id, story.title)}
-                      />
-                    </HStack>
-                  </VStack>
-                </CardBody>
-              </Card>
-            ))}
+                  </CardBody>
+                </Card>
+              );
+            })}
           </SimpleGrid>
         )}
 

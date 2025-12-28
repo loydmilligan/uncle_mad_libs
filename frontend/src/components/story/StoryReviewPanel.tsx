@@ -26,6 +26,7 @@ import {
 import { FiRefreshCw, FiCheck, FiPlus, FiTrash2 } from 'react-icons/fi';
 import { MetadataBox, MetadataBoxState } from './MetadataBox';
 import { useStoryStore } from '../../store/storyStore';
+import { useRegenerateStory, useRegenerateField } from '../../services/chatService';
 import { StoryElements, Character, Setting, Plot } from '../../../../shared/types';
 
 interface MetadataStates {
@@ -48,6 +49,10 @@ export const StoryReviewPanel: React.FC<StoryReviewPanelProps> = ({
 }) => {
   const toast = useToast();
   const { currentStory, setCurrentStory } = useStoryStore();
+
+  // Regeneration hooks
+  const regenerateStory = useRegenerateStory();
+  const regenerateField = useRegenerateField();
 
   // Metadata box states
   const [metadataStates, setMetadataStates] = useState<MetadataStates>({
@@ -133,25 +138,98 @@ export const StoryReviewPanel: React.FC<StoryReviewPanelProps> = ({
 
   // Handle story regeneration
   const handleRegenerate = async () => {
-    if (onRegenerate) {
-      await onRegenerate(Array.from(changedFields));
+    if (!currentStory?.storyText || !currentStory?.storyElements) {
+      toast({
+        title: 'No story to regenerate',
+        status: 'warning',
+        duration: 3000,
+      });
+      return;
+    }
+
+    try {
+      toast({
+        title: 'Regenerating story...',
+        description: 'Updating story with your changes',
+        status: 'info',
+        duration: 2000,
+      });
+
+      await regenerateStory.mutateAsync({
+        storyId: currentStory.id || 'draft',
+        storyText: currentStory.storyText,
+        metadata: currentStory.storyElements,
+        changedFields: Array.from(changedFields),
+      });
+
       setChangedFields(new Set());
+
+      toast({
+        title: 'Story regenerated!',
+        description: 'Your story has been updated',
+        status: 'success',
+        duration: 3000,
+      });
+
+      // Also call the parent handler if provided
+      if (onRegenerate) {
+        await onRegenerate(Array.from(changedFields));
+      }
+    } catch (error: any) {
+      toast({
+        title: 'Regeneration failed',
+        description: error.message || 'Please try again',
+        status: 'error',
+        duration: 5000,
+      });
     }
   };
 
   // Handle individual field AI regeneration
   const handleFieldRegenerate = useCallback(
     async (field: keyof MetadataStates) => {
-      // TODO: Call AI to regenerate just this field
-      toast({
-        title: 'AI Regenerating...',
-        description: `Generating new ${field}`,
-        status: 'info',
-        duration: 2000,
-      });
-      initEditBuffer(field);
+      if (!currentStory?.storyText || !currentStory?.storyElements) {
+        toast({
+          title: 'No story available',
+          status: 'warning',
+          duration: 3000,
+        });
+        return;
+      }
+
+      try {
+        toast({
+          title: 'AI Regenerating...',
+          description: `Generating new ${field}`,
+          status: 'info',
+          duration: 2000,
+        });
+
+        await regenerateField.mutateAsync({
+          storyText: currentStory.storyText,
+          fieldName: field,
+          currentMetadata: currentStory.storyElements,
+        });
+
+        // Re-init the edit buffer with new value
+        initEditBuffer(field);
+
+        toast({
+          title: 'Regeneration complete',
+          description: `New ${field} generated`,
+          status: 'success',
+          duration: 3000,
+        });
+      } catch (error: any) {
+        toast({
+          title: 'Regeneration failed',
+          description: error.message || 'Please try again',
+          status: 'error',
+          duration: 5000,
+        });
+      }
     },
-    [initEditBuffer, toast]
+    [currentStory, regenerateField, initEditBuffer, toast]
   );
 
   // Render characters section
@@ -585,7 +663,7 @@ export const StoryReviewPanel: React.FC<StoryReviewPanelProps> = ({
                 colorScheme="purple"
                 leftIcon={<FiRefreshCw />}
                 onClick={handleRegenerate}
-                isLoading={isRegenerating}
+                isLoading={isRegenerating || regenerateStory.isPending}
                 isDisabled={!needsRegeneration}
                 w="full"
                 maxW="300px"

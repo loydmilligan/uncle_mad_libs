@@ -36,7 +36,7 @@ export interface MadLibState {
   setAnalysisResults: (results: StoryAnalysisResponse | null) => void;
   setSelectedBlanks: (blanks: BlankSuggestion[]) => void;
   addSelectedBlank: (blank: BlankSuggestion) => void;
-  removeSelectedBlank: (position: number) => void;
+  removeSelectedBlank: (id: string) => void;
   toggleBlankSelection: (blank: BlankSuggestion) => void;
   clearSelectedBlanks: () => void;
 
@@ -83,23 +83,24 @@ export const useMadLibStore = create<MadLibState>((set) => ({
       selectedBlanks: [...state.selectedBlanks, blank],
     })),
 
-  removeSelectedBlank: (position) =>
+  removeSelectedBlank: (id) =>
     set((state) => ({
       selectedBlanks: state.selectedBlanks.filter(
-        (b) => b.position !== position
+        (b) => b.id !== id
       ),
     })),
 
   toggleBlankSelection: (blank) =>
     set((state) => {
+      // Use unique ID instead of position for reliable selection
       const isSelected = state.selectedBlanks.some(
-        (b) => b.position === blank.position
+        (b) => b.id === blank.id
       );
 
       if (isSelected) {
         return {
           selectedBlanks: state.selectedBlanks.filter(
-            (b) => b.position !== blank.position
+            (b) => b.id !== blank.id
           ),
         };
       } else {

@@ -19,7 +19,7 @@ import {
 import { FiSave, FiCheck } from 'react-icons/fi';
 import { useMadLibStore } from '../../store/madlibStore';
 import { useUpdateBlanks } from '../../services/madlibService';
-import { BlankSuggestion } from '../../../../shared/types';
+import { BlankType, BlankCreateRequest } from '../../../../shared/types';
 
 export interface MadlibEditorProps {
   madlibId: string;
@@ -58,14 +58,15 @@ export const MadlibEditor: React.FC<MadlibEditorProps> = ({
 
     try {
       // Convert selected blanks to the format expected by the API
-      const blanksData = selectedBlanks.map((blank) => ({
-        position_in_story: blank.position,
-        original_word: blank.original_word,
-        blank_type: blank.blank_type,
-        reference_word: blank.reference_word,
-        reference_position: blank.reference_position,
-        context_before: blank.context_before || '',
-        context_after: blank.context_after || '',
+      // Using the new verified position format with charStart/charEnd
+      const blanksData: BlankCreateRequest[] = selectedBlanks.map((blank) => ({
+        positionInStory: blank.charStart,  // Use character position
+        originalWord: blank.originalWord,
+        blankType: blank.blankType as BlankType,
+        referenceWord: blank.referenceWord,
+        referencePosition: blank.referenceWordIndex,
+        contextBefore: blank.contextBefore || '',
+        contextAfter: blank.contextAfter || '',
       }));
 
       await updateBlanks.mutateAsync({

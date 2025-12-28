@@ -88,22 +88,41 @@ class StoryAnalysisRequest(BaseModel):
 
 
 class BlankSuggestion(BaseModel):
-    """A suggested blank position from story analysis."""
+    """A verified blank suggestion from story analysis with exact character positions."""
 
-    position: int = Field(..., description="Word position in story (0-indexed)")
-    original_word: str = Field(..., description="The word to replace")
-    blank_type: str = Field(..., description="Type of blank")
-    context_before: str = Field(default="", description="Text before the blank")
-    context_after: str = Field(default="", description="Text after the blank")
+    # Unique identifier
+    id: str = Field(..., description="Unique blank ID (blank-{word_index})")
+
+    # Verified position fields
+    word_index: int = Field(..., alias="wordIndex", description="Word index in tokenized story")
+    char_start: int = Field(..., alias="charStart", description="Character start position")
+    char_end: int = Field(..., alias="charEnd", description="Character end position")
+
+    # Word info
+    original_word: str = Field(..., alias="originalWord", description="The word to replace")
+    blank_type: str = Field(..., alias="blankType", description="Type of blank")
+
+    # Context (for display)
+    context_before: str = Field(default="", alias="contextBefore", description="Text before the blank")
+    context_after: str = Field(default="", alias="contextAfter", description="Text after the blank")
+
+    # Educational content
     hint: Optional[str] = Field(None, description="Hint for Libbers")
     reference_word: Optional[str] = Field(
         None,
+        alias="referenceWord",
         description="Reference word for relational blanks"
     )
-    reference_position: Optional[int] = Field(
+    reference_word_index: Optional[int] = Field(
         None,
-        description="Position of reference word"
+        alias="referenceWordIndex",
+        description="Word index of reference word"
     )
+
+    # Verification metadata
+    confidence: float = Field(default=1.0, description="Match confidence (0-1)")
+
+    model_config = {"populate_by_name": True}
 
 
 class StoryAnalysisResponse(BaseModel):

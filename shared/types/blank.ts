@@ -90,17 +90,32 @@ export interface BlanksUpdateResponse {
 }
 
 /**
- * Blank suggestion from AI analysis
+ * Blank suggestion from AI analysis with verified character positions
  */
 export interface BlankSuggestion {
-  position: number;
+  // Unique identifier (blank-{wordIndex})
+  id: string;
+
+  // Verified positions
+  wordIndex: number;    // Which word in the tokenized list
+  charStart: number;    // Character start position in story text
+  charEnd: number;      // Character end position in story text
+
+  // Word info
   originalWord: string;
   blankType: string;
+
+  // Context (for display in selection list)
   contextBefore: string;
   contextAfter: string;
+
+  // Educational content
   hint?: string;
   referenceWord?: string;
-  referencePosition?: number;
+  referenceWordIndex?: number;
+
+  // Verification metadata
+  confidence: number;
 }
 
 /**

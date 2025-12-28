@@ -3,7 +3,6 @@ MadLib Service for creating and managing mad libs.
 
 Handles CRUD operations, story analysis, and blank management.
 """
-# Force reload
 import logging
 from datetime import datetime
 from typing import Optional
@@ -16,6 +15,7 @@ from ..integrations.claude_client import ClaudeClient
 from ..config import settings
 from ..models import MadLib, Blank, Story
 from ..models.enums import MadLibStatus, BlankType, StoryStatus
+from ..utils.context_matcher import process_ai_suggestions, VerifiedBlank
 from .notification_stub import NotificationStub
 
 logger = logging.getLogger(__name__)
@@ -198,47 +198,49 @@ class MadLibService:
     async def analyze_story_for_blanks(
         story: Story,
         claude_client: Optional[ClaudeClient] = None,
-    ) -> list[dict]:
+    ) -> list[VerifiedBlank]:
         """
         Analyze a story to identify potential blank positions using Claude AI via OpenRouter.
+
+        This method uses a context-based approach where the AI provides surrounding
+        context for each word instead of position numbers. The context is then used
+        to reliably locate the exact character positions in the story.
 
         Args:
             story: The story to analyze
             claude_client: Claude API client (creates new one if not provided)
 
         Returns:
-            List of blank suggestions with metadata
+            List of VerifiedBlank suggestions with verified character positions
 
         Example return:
             [
                 {
-                    "position": 15,
+                    "id": "blank-11",
+                    "word_index": 11,
+                    "char_start": 52,
+                    "char_end": 57,
                     "original_word": "brave",
                     "blank_type": "adjective",
-                    "context_before": "The ",
-                    "context_after": " knight rode",
+                    "context_before": "there lived a",
+                    "context_after": "knight who",
                     "hint": "a word describing courage",
                     "reference_word": None,
-                    "reference_position": None
-                },
-                {
-                    "position": 42,
-                    "original_word": "cat",
-                    "blank_type": "rhyme",
-                    "context_before": "found a fluffy ",
-                    "context_after": " in the garden",
-                    "hint": "a word that rhymes with 'mat'",
-                    "reference_word": "mat",
-                    "reference_position": 8
+                    "reference_word_index": None,
+                    "confidence": 1.0
                 }
             ]
         """
         # Use madlib-specific model from settings
         client = claude_client or ClaudeClient(model=settings.OPENROUTER_MADLIB_MODEL)
 
+        # Updated prompt: asks for CONTEXT instead of positions
+        # This is more reliable because LLMs cannot accurately count positions
         system_prompt = """You are an educational content expert helping create interactive mad libs for children aged 5-10.
 
 Your task is to analyze a story and identify 10-20 words that would make good educational blanks.
+
+IMPORTANT: Do NOT try to count word positions. Instead, provide the EXACT surrounding context for each word.
 
 You MUST suggest blanks of these types:
 1. Traditional parts of speech: noun, proper_noun, verb, adjective, adverb, interjection, interrogative
@@ -248,33 +250,32 @@ You MUST suggest blanks of these types:
    - synonym: word that means the same as another word in the story
    - antonym: word that is opposite of another word in the story
 
-For relational blanks, you MUST identify the reference word and its position.
-
 Respond ONLY with a JSON array in this exact format:
 [
     {
-        "position": 15,
         "original_word": "brave",
         "blank_type": "adjective",
-        "context_before": "The ",
-        "context_after": " knight rode",
+        "context_before": "there lived a",
+        "context_after": "knight who",
         "hint": "a word describing courage",
-        "reference_word": null,
-        "reference_position": null
+        "reference_word": null
     },
     {
-        "position": 42,
-        "original_word": "cat",
+        "original_word": "castle",
         "blank_type": "rhyme",
-        "context_before": "found a fluffy ",
-        "context_after": " in the garden",
-        "hint": "a word that rhymes with 'mat'",
-        "reference_word": "mat",
-        "reference_position": 8
+        "context_before": "approached the tall",
+        "context_after": "on the hill",
+        "hint": "rhymes with 'hassle'",
+        "reference_word": "hassle"
     }
 ]
 
-Position is the word index (0-based) in the story text."""
+Guidelines:
+- context_before: 2-5 words IMMEDIATELY before the target word (EXACT quote from story)
+- context_after: 2-5 words IMMEDIATELY after the target word (EXACT quote from story)
+- The context MUST be exact quotes from the story
+- Do NOT include position numbers - they will be calculated automatically
+- For relational blanks, reference_word should be a word from the story"""
 
         user_prompt = f"""Story Title: {story.title}
 
@@ -283,7 +284,9 @@ Story Text:
 
 Analyze this story and suggest 10-20 blanks. Include a mix of traditional parts of speech AND relational blanks (rhyme, homophone, synonym, antonym).
 
-Remember: For relational blanks, the reference_word MUST be a word that appears in the story, and reference_position MUST be its word index."""
+Remember:
+- context_before and context_after must be EXACT quotes from the story
+- For relational blanks, reference_word must be a word that appears in the story"""
 
         try:
             response = await client.create_message_async(
@@ -311,10 +314,19 @@ Remember: For relational blanks, the reference_word MUST be a word that appears 
                     content = content[4:]
                 content = content.strip()
 
-            suggestions = json.loads(content)
+            ai_suggestions = json.loads(content)
 
-            logger.info(f"Analyzed story {story.id}, found {len(suggestions)} blank suggestions")
-            return suggestions
+            logger.info(f"AI returned {len(ai_suggestions)} raw suggestions for story {story.id}")
+
+            # Process AI suggestions through context matcher to get verified positions
+            verified_blanks = process_ai_suggestions(story.story_text, ai_suggestions)
+
+            logger.info(
+                f"Analyzed story {story.id}: {len(verified_blanks)} verified blanks "
+                f"from {len(ai_suggestions)} AI suggestions"
+            )
+
+            return verified_blanks
 
         except Exception as e:
             logger.error(f"Error analyzing story for blanks: {e}")

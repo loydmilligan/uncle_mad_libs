@@ -32,7 +32,7 @@ import { AppLayout, PageHeader } from '../../components/common/Layout';
 import { StoryWithBlanks } from '../../components/story/StoryWithBlanks';
 import { BlankSuggestionList } from '../../components/story/BlankSuggestionList';
 import { MadlibEditor } from '../../components/story/MadlibEditor';
-import { LibberStylePreview, BlankSuggestion as LibberBlankSuggestion } from '../../components/story/LibberStylePreview';
+import { LibberStylePreview } from '../../components/story/LibberStylePreview';
 import { useMadLibStore } from '../../store/madlibStore';
 import {
   useAnalyzeStory,
@@ -522,12 +522,13 @@ export const MadlibizeStory: React.FC = () => {
                         storyText={story.storyText}
                         suggestions={
                           // Convert analysisResults suggestions to LibberStylePreview format
+                          // Using verified charStart/charEnd positions for correct word replacement
                           (analysisResults?.suggestions || []).map((s: any) => ({
                             id: s.id,
-                            originalWord: s.originalWord,
-                            wordType: s.blankType || s.wordType || 'word',
-                            position: s.position,
-                            length: s.originalWord?.length || 0,
+                            originalWord: s.originalWord || s.original_word,
+                            wordType: s.blankType || s.blank_type || s.wordType || 'word',
+                            charStart: s.charStart ?? s.char_start,
+                            charEnd: s.charEnd ?? s.char_end,
                             isSelected: selectedBlanks.some((b) => b.id === s.id),
                             hint: s.hint,
                           }))
@@ -587,12 +588,13 @@ export const MadlibizeStory: React.FC = () => {
                         storyText={story.storyText}
                         suggestions={
                           // Convert blanks or selected blanks to preview format
+                          // Using verified charStart/charEnd positions for correct word replacement
                           (currentMadLib?.blanks || selectedBlanks || []).map((b: any) => ({
                             id: b.id,
-                            originalWord: b.originalWord,
-                            wordType: b.blankType || b.wordType || 'word',
-                            position: b.position,
-                            length: b.originalWord?.length || 0,
+                            originalWord: b.originalWord || b.original_word,
+                            wordType: b.blankType || b.blank_type || b.wordType || 'word',
+                            charStart: b.charStart ?? b.char_start ?? b.positionInStory,
+                            charEnd: b.charEnd ?? b.char_end ?? (b.positionInStory + (b.originalWord || b.original_word || '').length),
                             isSelected: true, // All are selected at this stage
                             hint: b.hint,
                           }))

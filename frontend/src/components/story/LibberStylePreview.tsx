@@ -17,8 +17,8 @@ export interface BlankSuggestion {
   id: string;
   originalWord: string;
   wordType: string;
-  position: number; // Character position in the story text
-  length: number;
+  charStart: number; // Character start position in the story text
+  charEnd: number;   // Character end position in the story text
   isSelected: boolean;
   hint?: string;
 }
@@ -42,8 +42,8 @@ export const LibberStylePreview: React.FC<LibberStylePreviewProps> = ({
       return [{ type: 'text' as const, content: storyText }];
     }
 
-    // Sort suggestions by position (ascending) to process in order
-    const sortedSuggestions = [...suggestions].sort((a, b) => a.position - b.position);
+    // Sort suggestions by charStart (ascending) to process in order
+    const sortedSuggestions = [...suggestions].sort((a, b) => a.charStart - b.charStart);
 
     const result: Array<
       | { type: 'text'; content: string }
@@ -54,9 +54,9 @@ export const LibberStylePreview: React.FC<LibberStylePreviewProps> = ({
     let lastIndex = 0;
 
     for (const suggestion of sortedSuggestions) {
-      // Add text before this suggestion
-      if (suggestion.position > lastIndex) {
-        const textBefore = storyText.slice(lastIndex, suggestion.position);
+      // Add text before this suggestion using verified character positions
+      if (suggestion.charStart > lastIndex) {
+        const textBefore = storyText.slice(lastIndex, suggestion.charStart);
         if (textBefore) {
           result.push({ type: 'text', content: textBefore });
         }
@@ -65,14 +65,14 @@ export const LibberStylePreview: React.FC<LibberStylePreviewProps> = ({
       const isSelected = selectedIds.has(suggestion.id);
 
       if (isSelected) {
-        // Show as a blank
+        // REPLACE the word with a blank (not add alongside)
         result.push({
           type: 'blank',
           wordType: suggestion.wordType,
           originalWord: suggestion.originalWord,
         });
       } else {
-        // Show as highlighted suggestion
+        // Show as highlighted suggestion (word still visible)
         result.push({
           type: 'suggestion',
           originalWord: suggestion.originalWord,
@@ -80,7 +80,8 @@ export const LibberStylePreview: React.FC<LibberStylePreviewProps> = ({
         });
       }
 
-      lastIndex = suggestion.position + suggestion.length;
+      // Move past this word using verified end position
+      lastIndex = suggestion.charEnd;
     }
 
     // Add remaining text after last suggestion

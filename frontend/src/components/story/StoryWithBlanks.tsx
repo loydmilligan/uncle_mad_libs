@@ -53,13 +53,15 @@ export const StoryWithBlanks: React.FC<StoryWithBlanksProps> = ({
 
     if (blanks) {
       blanks.forEach((blank) => {
-        map[blank.position] = blank;
+        // Blank uses positionInStory
+        map[blank.positionInStory] = blank;
       });
     }
 
     if (blankSuggestions) {
       blankSuggestions.forEach((suggestion) => {
-        map[suggestion.position] = suggestion;
+        // BlankSuggestion uses wordIndex
+        map[suggestion.wordIndex] = suggestion;
       });
     }
 
@@ -82,12 +84,13 @@ export const StoryWithBlanks: React.FC<StoryWithBlanksProps> = ({
       return <Text key={index} as="span">{word}</Text>;
     }
 
-    const isRelational = isRelationalBlankType(blank.blank_type as BlankType);
+    const blankType = blank.blankType;
+    const originalWord = blank.originalWord;
+    const referenceWord = blank.referenceWord;
+
+    const isRelational = isRelationalBlankType(blankType as BlankType);
     const isSelected = highlightSelected && selectedPositions.includes(wordPosition);
     const isClickable = !!onBlankClick;
-
-    const blankType = 'blank_type' in blank ? blank.blank_type : blank.blankType;
-    const originalWord = 'original_word' in blank ? blank.original_word : blank.originalWord;
 
     return (
       <Tooltip
@@ -98,9 +101,9 @@ export const StoryWithBlanks: React.FC<StoryWithBlanksProps> = ({
               {getBlankTypeDisplayName(blankType as BlankType)}
             </Text>
             <Text fontSize="xs">Position: {wordPosition}</Text>
-            {isRelational && 'reference_word' in blank && blank.reference_word && (
+            {isRelational && referenceWord && (
               <Text fontSize="xs">
-                References: "{blank.reference_word}"
+                References: "{referenceWord}"
               </Text>
             )}
           </VStack>

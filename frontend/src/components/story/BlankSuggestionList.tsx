@@ -49,7 +49,8 @@ export const BlankSuggestionList: React.FC<BlankSuggestionListProps> = ({
     const groups: Record<string, BlankSuggestion[]> = {};
 
     analysisResults.suggestions.forEach((suggestion) => {
-      const type = suggestion.blank_type;
+      // Use blankType (camelCase from API response)
+      const type = suggestion.blankType || (suggestion as any).blank_type;
       if (!groups[type]) {
         groups[type] = [];
       }
@@ -60,7 +61,8 @@ export const BlankSuggestionList: React.FC<BlankSuggestionListProps> = ({
   }, [analysisResults]);
 
   const isBlankSelected = (blank: BlankSuggestion): boolean => {
-    return selectedBlanks.some((b) => b.position === blank.position);
+    // Use unique ID instead of position for reliable selection
+    return selectedBlanks.some((b) => b.id === blank.id);
   };
 
   const handleToggleBlank = (blank: BlankSuggestion) => {
@@ -185,9 +187,9 @@ export const BlankSuggestionList: React.FC<BlankSuggestionListProps> = ({
                 </h3>
                 <AccordionPanel pb={4}>
                   <VStack spacing={2} align="stretch">
-                    {suggestions.map((suggestion, index) => (
+                    {suggestions.map((suggestion) => (
                       <BlankSuggestionItem
-                        key={`${suggestion.position}-${index}`}
+                        key={suggestion.id}
                         suggestion={suggestion}
                         isSelected={isBlankSelected(suggestion)}
                         onToggle={() => handleToggleBlank(suggestion)}
@@ -221,7 +223,17 @@ const BlankSuggestionItem: React.FC<BlankSuggestionItemProps> = ({
   onToggle,
   hoverBg,
 }) => {
-  const isRelational = isRelationalBlankType(suggestion.blank_type as BlankType);
+  // Support both camelCase (new) and snake_case (legacy) field names
+  const blankType = suggestion.blankType || (suggestion as any).blank_type;
+  const originalWord = suggestion.originalWord || (suggestion as any).original_word;
+  const contextBefore = suggestion.contextBefore || (suggestion as any).context_before || '';
+  const contextAfter = suggestion.contextAfter || (suggestion as any).context_after || '';
+  const referenceWord = suggestion.referenceWord || (suggestion as any).reference_word;
+  const referenceWordIndex = suggestion.referenceWordIndex ?? (suggestion as any).reference_word_index ?? (suggestion as any).reference_position;
+  const wordIndex = suggestion.wordIndex ?? (suggestion as any).word_index;
+  const confidence = suggestion.confidence ?? 1.0;
+
+  const isRelational = isRelationalBlankType(blankType as BlankType);
 
   return (
     <Box
@@ -247,32 +259,37 @@ const BlankSuggestionItem: React.FC<BlankSuggestionItemProps> = ({
         <VStack align="start" spacing={1} flex={1}>
           <HStack spacing={2}>
             <Text fontWeight="bold" fontSize="lg">
-              "{suggestion.original_word}"
+              "{originalWord}"
             </Text>
             <Badge colorScheme="gray" fontSize="xs">
-              Position {suggestion.position}
+              Word #{wordIndex}
             </Badge>
+            {confidence < 1.0 && (
+              <Badge colorScheme="yellow" fontSize="xs">
+                ~{Math.round(confidence * 100)}% match
+              </Badge>
+            )}
           </HStack>
 
           {/* Context */}
-          {(suggestion.context_before || suggestion.context_after) && (
+          {(contextBefore || contextAfter) && (
             <Text fontSize="sm" color="gray.600" fontStyle="italic">
-              ...{suggestion.context_before}{' '}
+              ...{contextBefore}{' '}
               <Text as="span" fontWeight="bold" color="brand.600">
-                [{suggestion.original_word}]
+                [{originalWord}]
               </Text>{' '}
-              {suggestion.context_after}...
+              {contextAfter}...
             </Text>
           )}
 
           {/* Relational Info */}
-          {isRelational && suggestion.reference_word && (
+          {isRelational && referenceWord && (
             <HStack spacing={2} mt={1}>
               <Badge colorScheme="purple" fontSize="xs">
                 References
               </Badge>
               <Text fontSize="sm" color="purple.600">
-                "{suggestion.reference_word}" at position {suggestion.reference_position}
+                "{referenceWord}" {referenceWordIndex !== undefined && `(word #${referenceWordIndex})`}
               </Text>
             </HStack>
           )}
